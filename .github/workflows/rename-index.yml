@@ -1,0 +1,21 @@
+name: Renomear index temporario
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rename-index.yml']
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Renomear e remover automacao
+        run: |
+          mv -f agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html index.html
+          rm -f .github/workflows/rename-index.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Substitui index.html pelo AgendaFacil atualizado"
+          git push
