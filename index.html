@@ -3489,6 +3489,14 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
 .emp-chip.wait{background:#fef3c7;color:#92400e}
 .emp-chip.rev{background:#ffe4e6;color:#9f1239}
 .emp-owner-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.emp-pass-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.emp-pass-grid label{font-size:.82rem;font-weight:800;color:#3b0764;display:block;margin-bottom:5px}
+.emp-pass-wrap{position:relative}
+.emp-pass-wrap input{width:100%;padding-right:92px}
+.emp-pass-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  border:1.5px solid #ddd6fe;background:#f5f3ff;color:#5b21b6;border-radius:999px;
+  padding:7px 13px;font-weight:800;font-size:.8rem;cursor:pointer;min-height:36px}
+@media(max-width:560px){.emp-pass-grid{grid-template-columns:1fr}}
 .emp-wrap{max-width:760px;margin:0 auto;padding:18px 16px calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .emp-head{display:flex;gap:14px;align-items:center;background:linear-gradient(160deg,#2e1065,#4c1d95);
   color:#fff;border-radius:22px;padding:20px;box-shadow:var(--shadow-lg)}
@@ -4000,9 +4008,10 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
 </section>
 
 <!-- ================= LOGIN DO FUNCIONÁRIO =================
-     Terceiro acesso: conta individual do profissional, criada por
-     convite do dono no cadastro dele. Ele cria a própria senha pelo
-     link do convite/recuperação; o dono nunca vê senha. -->
+     Terceiro acesso: conta individual do profissional. O dono define
+     e-mail e senha no cadastro dele e ele entra direto com esse
+     login, sem depender de convite por e-mail. A senha nunca é
+     exibida nem guardada no painel depois de salva. -->
 <section class="view" id="view-employee-login">
   <div class="entry">
     <div class="wrap">
@@ -4016,7 +4025,7 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
       <div class="login-card">
         <span class="entry-ic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="14" r="2.4"/><path d="M8.5 20c.7-2 2-3 3.5-3s2.8 1 3.5 3"/></svg></span>
         <h1>Área do funcionário</h1>
-        <p class="login-sub" id="emp-login-sub">Entre com o e-mail do seu convite e a senha que você mesmo criou para ver só a sua agenda.</p>
+        <p class="login-sub" id="emp-login-sub">Entre com o e-mail e a senha de acesso que o dono cadastrou para você, para ver só a sua agenda.</p>
         <div class="cloud-msg ok" id="emp-login-msg" hidden></div>
         <form id="emp-login-form" novalidate>
           <div class="field"><label class="flabel" for="emp-login-email">E-mail</label>
@@ -4028,15 +4037,15 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
           <button class="btn btn-white login-submit" type="submit" id="emp-login-submit">Entrar na minha agenda →</button>
         </form>
         <div class="login-links">
-          <button type="button" data-action="emp-forgot">Esqueci minha senha / primeiro acesso</button>
+          <button type="button" data-action="emp-forgot">Esqueci minha senha</button>
         </div>
         <div class="recovery-box" id="emp-recovery-box" hidden>
-          <h2>Criar ou recuperar minha senha</h2>
-          <p>Se o dono já criou seu acesso, informe o mesmo e-mail do convite: enviamos um link para você criar (ou trocar) sua própria senha. Ninguém da loja vê essa senha. Se o link não chegar, peça ao dono para conferir o e-mail cadastrado e reenviar o convite.</p>
-          <div class="field"><label class="flabel" for="emp-recovery-email">E-mail do convite</label>
+          <h2>Recuperar minha senha</h2>
+          <p>Informe o e-mail de acesso que o dono cadastrou: enviamos um link para você trocar sua senha. Se o link não chegar, peça ao dono para redefinir sua senha direto no seu cadastro de profissional — é rápido e não depende de e-mail.</p>
+          <div class="field"><label class="flabel" for="emp-recovery-email">E-mail de acesso</label>
             <input type="email" id="emp-recovery-email" autocomplete="email" placeholder="voce@email.com">
             <div class="err" id="e-emp-recovery-email">Informe um e-mail válido.</div></div>
-          <button class="btn btn-violet login-submit" type="button" id="emp-recovery-send" data-action="emp-recovery-send">Enviar link para criar minha senha</button>
+          <button class="btn btn-violet login-submit" type="button" id="emp-recovery-send" data-action="emp-recovery-send">Enviar link para trocar minha senha</button>
           <div id="emp-recovery-step2" hidden>
             <div class="field" style="margin-top:16px"><label class="flabel" for="emp-new-pass">Nova senha</label>
               <input type="password" id="emp-new-pass" autocomplete="new-password" placeholder="Mínimo de 8 caracteres, com letra e número">
@@ -6601,17 +6610,29 @@ function tenantOwner(){
      access_permissions jsonb {update_status, view_client_contact},
      invited_at, invite_sent_at, access_updated_at.
    O e-mail de notificações (professionals.email) é o e-mail de
-   acesso. O funcionário cria a própria senha pelo link de
-   convite/recuperação do Supabase Auth; senha nunca aparece nem é
-   guardada no painel do dono. Desativar/revogar não apaga o
-   profissional nem o histórico de atendimentos.
+   acesso E, junto dele no cadastro, o dono define a SENHA de
+   acesso do funcionário (com confirmação e mostrar/ocultar). Ao
+   salvar, a conta nasce no Supabase Auth já confirmada e vinculada
+   (user_id + access_status='active'): o funcionário entra em Sou
+   Funcionário com esse e-mail + senha direto na agenda dele, sem
+   depender de convite por e-mail. O dono pode redefinir a senha
+   depois (campo opcional ao editar), ativar, desativar e revogar.
+   A senha digitada vai só na chamada à Edge Function: nunca é
+   salva em texto, nunca entra no estado/localStorage e nunca é
+   exibida depois. Desativar/revogar não apaga o profissional nem
+   o histórico de atendimentos.
 
-   ESTADO REAL DO CONVITE: criar a conta do funcionário e mandar o
-   e-mail exige service_role (Edge Function) + SMTP/provedor de
-   e-mail, ainda NÃO conectados. Por isso o dono registra o convite
-   (access_status='invited') e a tela diz exatamente isso; o front
-   tenta POST /functions/v1/invite-employee e só marca
-   invite_sent_at se a função responder que enviou. Sem fingir envio.
+   ESTADO REAL: criar/redefinir a conta de OUTRA pessoa exige
+   service_role, que nunca pode ir para o navegador. Por isso a
+   criação passa pela Edge Function employee-access (código exato
+   no fim deste bloco), chamada com o token do dono — a sessão do
+   dono não é tocada (nada de signUp no navegador, que trocaria a
+   sessão e ainda dependeria de confirmação por e-mail). Enquanto
+   a função não estiver publicada no Supabase, salvar com senha
+   registra o acesso como pendente (access_status='invited'), a
+   tela avisa que a conta ainda NÃO foi criada e que a senha não
+   ficou guardada: depois de publicar a função, o dono reabre o
+   cadastro, define a senha de novo e salva. Sem fingir criação.
 
    SQL PENDENTE no Supabase (rodar uma vez no SQL Editor; sem ele o
    banco recusa as colunas/funções e as telas avisam o estado real):
@@ -6765,13 +6786,165 @@ function tenantOwner(){
    revoke all on function public.employee_update_booking_status(uuid,text) from public;
    grant execute on function public.employee_update_booking_status(uuid,text) to authenticated;
 
-   EDGE FUNCTION PENDENTE (supabase/functions/invite-employee/index.ts,
-   deploy + SMTP do Auth conectados pelo dono): valida que quem chama
-   é o dono da loja do profissional, chama
-   supabase.auth.admin.inviteUserByEmail(email, {redirectTo}) com a
-   service_role (só nas variáveis da função) e grava invite_sent_at +
-   user_id quando a conta nasce. Sem ela, nenhum e-mail de convite sai.
-   ================= fim do SQL do Sou Funcionário ================= */
+   EDGE FUNCTION (publicar uma vez; é ela que cria/redefine a senha
+   sem e-mail de convite e sem tocar na sessão do dono).
+   Arquivo: supabase/functions/employee-access/index.ts
+   Deploy: supabase functions deploy employee-access
+   (SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY já
+   existem no ambiente da função; a service_role NUNCA vai ao front.)
+
+   import { createClient } from "jsr:@supabase/supabase-js@2";
+
+   const cors = {
+     "Access-Control-Allow-Origin": "*",
+     "Access-Control-Allow-Headers":
+       "authorization, x-client-info, apikey, content-type",
+     "Access-Control-Allow-Methods": "POST, OPTIONS",
+   };
+   function json(body: unknown, status = 200) {
+     return new Response(JSON.stringify(body), {
+       status,
+       headers: { ...cors, "Content-Type": "application/json" },
+     });
+   }
+   function fail(code: string, message: string, status = 400) {
+     return json({ code, message }, status);
+   }
+
+   Deno.serve(async (req) => {
+     if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+     if (req.method !== "POST") return fail("metodo", "Método não aceito.", 405);
+     const url = Deno.env.get("SUPABASE_URL")!;
+     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+     const authHeader = req.headers.get("Authorization") ?? "";
+     if (!authHeader.startsWith("Bearer ")) {
+       return fail("sem_sessao", "Entre como dono para criar o acesso.", 401);
+     }
+     // quem chama: precisa ser o dono logado (token dele, sessão intacta)
+     const caller = createClient(url, anonKey, {
+       global: { headers: { Authorization: authHeader } },
+     });
+     const { data: userData, error: userErr } = await caller.auth.getUser();
+     if (userErr || !userData.user) {
+       return fail("sem_sessao", "Sessão do dono inválida ou expirada.", 401);
+     }
+     const ownerId = userData.user.id;
+     const admin = createClient(url, serviceKey, {
+       auth: { autoRefreshToken: false, persistSession: false },
+     });
+     let body: Record<string, unknown>;
+     try { body = await req.json(); } catch {
+       return fail("corpo_invalido", "Pedido inválido.");
+     }
+     const professionalId = String(body.professional_id ?? "");
+     const businessId = String(body.business_id ?? "");
+     const email = String(body.email ?? "").trim().toLowerCase();
+     const password = String(body.password ?? ""); // nunca logar nem gravar
+     const perms = (body.access_permissions ?? {}) as Record<string, unknown>;
+     if (!professionalId || !businessId) {
+       return fail("dados_faltando", "Profissional ou loja não informados.");
+     }
+     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+       return fail("email_invalido", "Confira o e-mail de acesso do funcionário.");
+     }
+     if (password.length < 8 || !/[A-Za-zÀ-ÿ]/.test(password) ||
+         !/\d/.test(password)) {
+       return fail("senha_fraca",
+         "A senha de acesso precisa de pelo menos 8 caracteres, com letra e número.");
+     }
+     // profissional real, daquela loja, com o mesmo e-mail já salvo
+     const { data: pro, error: proErr } = await admin
+       .from("professionals")
+       .select("id,business_id,name,email,user_id,invited_at")
+       .eq("id", professionalId).maybeSingle();
+     if (proErr) {
+       return fail("sql_pendente",
+         "Falta rodar o SQL do Sou Funcionário no Supabase.", 500);
+     }
+     if (!pro || pro.business_id !== businessId) {
+       return fail("profissional_nao_encontrado",
+         "Profissional não encontrado nesta loja.", 404);
+     }
+     if (String(pro.email ?? "").trim().toLowerCase() !== email) {
+       return fail("email_divergente",
+         "Salve o cadastro com este e-mail antes de definir a senha.");
+     }
+     // só o dono da loja cria/redefine senha de funcionário dela
+     const { data: biz } = await admin.from("businesses")
+       .select("id,owner_id").eq("id", businessId).maybeSingle();
+     let isOwner = !!biz && biz.owner_id === ownerId;
+     if (!isOwner) {
+       const { data: member } = await admin.from("business_members")
+         .select("member_role").eq("business_id", businessId)
+         .eq("user_id", ownerId).maybeSingle();
+       isOwner = member?.member_role === "owner";
+     }
+     if (!isOwner) {
+       return fail("sem_permissao",
+         "Só o dono desta loja define a senha do funcionário.", 403);
+     }
+     if (email === String(userData.user.email ?? "").toLowerCase()) {
+       return fail("email_do_dono",
+         "Este é o seu e-mail de dono. Use um e-mail próprio do funcionário.");
+     }
+     let userId = pro.user_id as string | null;
+     let created = false;
+     if (userId) {
+       // redefinição (e troca de e-mail, se o dono alterou) da conta
+       // que já é DESTE funcionário: entra direto, sem e-mail nenhum
+       const { error } = await admin.auth.admin.updateUserById(userId, {
+         email, password, email_confirm: true,
+         user_metadata: { full_name: pro.name, role: "employee",
+           professional_id: pro.id, business_id: businessId },
+       });
+       if (error) {
+         const emUso = /already|exists|registered/i.test(error.message);
+         return fail(emUso ? "email_em_uso" : "erro_auth",
+           emUso
+             ? "Já existe outra conta com este e-mail. Use um e-mail próprio do funcionário."
+             : "Não consegui redefinir a senha agora: " + error.message,
+           emUso ? 409 : 500);
+       }
+     } else {
+       // conta nova já confirmada: login direto, sem convite/confirmação
+       const { data, error } = await admin.auth.admin.createUser({
+         email, password, email_confirm: true,
+         user_metadata: { full_name: pro.name, role: "employee",
+           professional_id: pro.id, business_id: businessId },
+       });
+       if (error || !data.user) {
+         const emUso = /already|exists|registered/i.test(error?.message ?? "");
+         return fail(emUso ? "email_em_uso" : "erro_auth",
+           emUso
+             ? "Já existe uma conta com este e-mail, então a senha dela não foi alterada. O funcionário entra com a senha que já tem (o vínculo é pelo e-mail) ou cadastre um e-mail próprio dele e defina a senha aqui."
+             : "Não consegui criar a conta do funcionário agora: " +
+               (error?.message ?? "erro desconhecido"),
+           emUso ? 409 : 500);
+       }
+       userId = data.user.id;
+       created = true;
+     }
+     // vínculo no MESMO professionals (sem cadastro duplicado)
+     const { error: linkErr } = await admin.from("professionals").update({
+       user_id: userId,
+       access_status: "active",
+       access_permissions: {
+         update_status: perms.update_status !== false,
+         view_client_contact: perms.view_client_contact !== false,
+       },
+       invited_at: pro.invited_at ?? new Date().toISOString(),
+       access_updated_at: new Date().toISOString(),
+     }).eq("id", pro.id);
+     if (linkErr) {
+       if (created) await admin.auth.admin.deleteUser(userId); // sem órfã
+       return fail("sql_pendente",
+         "Falta rodar o SQL do Sou Funcionário no Supabase para vincular o acesso.", 500);
+     }
+     return json({ ok: true, created, user_id: userId, email,
+       access_status: "active" });
+   });
+   ================= fim do SQL + função do Sou Funcionário ======== */
 var EMP={intent:false,link:null,biz:null,bookings:[],services:[],tab:"hoje",
   loading:false,error:"",busyId:null};
 function empPerms(p){
@@ -6785,7 +6958,7 @@ function empAccessStatus(p){
   return ["invited","active","inactive","revoked"].indexOf(s)>-1?s:"none";
 }
 function empStatusLabel(s){
-  return {none:"Sem acesso",invited:"Convite registrado",active:"Acesso ativo",
+  return {none:"Sem acesso",invited:"Acesso pendente",active:"Acesso ativo",
     inactive:"Acesso inativo",revoked:"Acesso revogado"}[s]||"Sem acesso";
 }
 function empChipClass(s){
@@ -6798,40 +6971,68 @@ function empChipHTML(p){
 }
 function empInviteStateText(p){
   var s=empAccessStatus(p);
-  if(s==="none")return "Ainda sem acesso de funcionário. Ative abaixo para ela entrar com o e-mail de notificações e ver só a própria agenda.";
-  if(s==="invited")return (p.inviteSentAt||p.invite_sent_at)
-    ?"Convite enviado para "+esc(p.email||"")+". Ela cria a própria senha pelo link do e-mail — você nunca vê a senha."
-    :"Convite registrado para "+esc(p.email||"")+", mas o e-mail ainda NÃO foi enviado: falta conectar o envio (Edge Function + SMTP) no Supabase. Assim que conectar, use Reenviar convite. Não conte com ela recebendo sozinho por enquanto.";
-  if(s==="active")return "Acesso ativo para "+esc(p.email||"")+". Ela entra em Sou Funcionário na página da loja e vê só os atendimentos dela.";
-  if(s==="inactive")return "Acesso desativado: ela não entra mais, mas o cadastro e o histórico de atendimentos continuam guardados.";
-  return "Acesso revogado: ela não entra mais. Para voltar, crie um novo convite. O histórico continua guardado.";
+  if(s==="none")return "Ainda sem acesso de funcionário. Marque abaixo, defina e-mail e senha e, ao salvar, ela já entra em Sou Funcionário direto na agenda dela.";
+  if(s==="invited")return "Acesso pendente para "+esc(p.email||"")
+    +": a conta ainda NÃO foi criada no servidor (falta conectar a criação de acesso no Supabase) e nenhuma senha ficou guardada. Depois de conectar, reabra este cadastro, defina a senha de novo e salve — aí ela entra direto, sem convite.";
+  if(s==="active")return "Acesso ativo para "+esc(p.email||"")
+    +". Ela entra em Sou Funcionário com esse e-mail e a senha definida aqui e vê só os atendimentos dela. A senha não aparece aqui: para trocar, defina uma nova abaixo.";
+  if(s==="inactive")return "Acesso bloqueado: ela não entra mais, mas o cadastro e o histórico de atendimentos continuam guardados. Para reativar, marque o acesso abaixo e salve.";
+  return "Acesso revogado: ela não entra mais. Para voltar, marque o acesso abaixo, defina uma senha e salve. O histórico continua guardado.";
 }
-/* bloco do dono dentro do cadastro da profissional (salão primeiro) */
+function empPassValid(pass){
+  return pass.length>=8&&/[A-Za-zÀ-ÿ]/.test(pass)&&/\d/.test(pass);
+}
+/* bloco do dono dentro do cadastro da profissional (salão primeiro):
+   e-mail acima + senha aqui = login dela em Sou Funcionário */
 function empAccessFormHTML(b,p){
   var s=empAccessStatus(p),perms=empPerms(p);
   var has=p&&s!=="none";
+  var linked=!!(p&&p.userId);
+  var passLabel=linked
+    ?"Nova senha de acesso (opcional)"
+    :"Criar senha de acesso do funcionário";
+  var passHint=linked
+    ?"Deixe vazio para manter a senha atual. Preencha só para redefinir — a senha atual nunca é exibida."
+    :"Obrigatória para criar o acesso. Mínimo de 8 caracteres, com letra e número. Passe essa senha para ela pessoalmente.";
   return '<section class="sf-emp-access" aria-label="Acesso do funcionário">'
-    +'<h4>Acesso do funcionário</h4>'
-    +'<p class="sf-ps-sub">Mesmo cadastro, sem duplicar: o e-mail de notificações acima vira o '
-    +'e-mail de acesso dela. Ela cria a própria senha pelo convite — nenhuma senha aparece aqui. '
-    +'Ela vê só a agenda dela nesta loja, sem painel do dono, sem editar preços, pagamentos ou configurações.</p>'
+    +'<h4>Acesso do funcionário (Sou Funcionário)</h4>'
+    +'<p class="sf-ps-sub">Mesmo cadastro, sem duplicar: o e-mail acima vira o login dela e você '
+    +'define a senha aqui. Ao salvar, o acesso fica pronto — ela entra em <b>Sou Funcionário</b> '
+    +'com esse e-mail e essa senha, direto na agenda dela nesta loja, sem convite por e-mail e '
+    +'sem espera. Ela não vê painel do dono, não edita preços, pagamentos nem configurações, '
+    +'e nunca vê a agenda de outra profissional ou de outra loja. '
+    +'A senha não fica salva nem aparece depois: só o servidor guarda a proteção dela.</p>'
     +(p?'<p>'+empChipHTML(p)+'</p><p class="sl-form-note">'+empInviteStateText(p)+'</p>':"")
     +'<label class="checkline"><input type="checkbox" id="sf-emp-create"'
-    +(has?" checked":"")+'> Criar acesso do funcionário'
-    +'<small>Exige o e-mail de notificações preenchido acima. Ao salvar, o convite fica registrado '
-    +'para esse e-mail (o envio do e-mail depende do provedor ainda não conectado — a tela avisa o estado real).</small></label>'
+    +(has?" checked":"")+'> '+(linked?"Acesso do funcionário liberado":"Criar acesso do funcionário")
+    +'<small>Exige o e-mail preenchido acima e a senha abaixo. Desmarcar bloqueia a entrada '
+    +'dela sem apagar cadastro nem histórico.</small></label>'
+    +'<div class="emp-pass-grid">'
+    +'<div><label for="sf-emp-pass">'+passLabel+'</label>'
+    +'<div class="emp-pass-wrap"><input id="sf-emp-pass" type="password" '
+    +'autocomplete="new-password" placeholder="Mínimo 8 caracteres, com letra e número">'
+    +'<button class="emp-pass-toggle" type="button" data-action="emp-pass-toggle" '
+    +'aria-pressed="false">Mostrar</button></div></div>'
+    +'<div><label for="sf-emp-pass2">Confirmar senha</label>'
+    +'<div class="emp-pass-wrap"><input id="sf-emp-pass2" type="password" '
+    +'autocomplete="new-password" placeholder="Repita a senha">'
+    +'<button class="emp-pass-toggle" type="button" data-action="emp-pass-toggle" '
+    +'aria-pressed="false">Mostrar</button></div></div>'
+    +'</div>'
+    +'<p class="sl-form-note">'+passHint+'</p>'
     +'<label class="checkline"><input type="checkbox" id="sf-emp-perm-status"'
     +(perms.update_status?" checked":"")+'> Pode atualizar o status do atendimento'
     +'<small>Aguardando → em atendimento → concluído, só nos atendimentos dela.</small></label>'
     +'<label class="checkline"><input type="checkbox" id="sf-emp-perm-contact"'
     +(perms.view_client_contact?" checked":"")+'> Pode ver o telefone da cliente'
-    +'<small>Sem isso, ela vê nome, serviço, horário e valor, mas não o telefone.</small></label>'
+    +'<small>Sem isso, ela vê nome, serviço, data, horário, duração e valor, mas não o telefone.</small></label>'
     +(p&&p.cloudId&&has
       ?'<div class="emp-owner-actions">'
-       +'<button class="sbtn ghost small" type="button" data-action="emp-owner-resend" data-arg="'+esc(p.cloudId)+'">Reenviar convite</button>'
        +(s==="active"
-         ?'<button class="sbtn ghost small" type="button" data-action="emp-owner-deactivate" data-arg="'+esc(p.cloudId)+'">Desativar acesso</button>'
-         :'<button class="sbtn ghost small" type="button" data-action="emp-owner-activate" data-arg="'+esc(p.cloudId)+'">Ativar acesso</button>')
+         ?'<button class="sbtn ghost small" type="button" data-action="emp-owner-deactivate" data-arg="'+esc(p.cloudId)+'">Bloquear acesso</button>'
+         :(linked
+           ?'<button class="sbtn ghost small" type="button" data-action="emp-owner-activate" data-arg="'+esc(p.cloudId)+'">Reativar acesso</button>'
+           :""))
        +(s!=="revoked"
          ?'<button class="sbtn danger small" type="button" data-action="emp-owner-revoke" data-arg="'+esc(p.cloudId)+'">Revogar acesso</button>'
          :"")
@@ -6839,48 +7040,104 @@ function empAccessFormHTML(b,p){
       :"")
     +'</section>';
 }
-/* lê o bloco do formulário e aplica no cadastro (sem gravar ainda) */
-function empApplyAccessForm(p){
+function empTogglePass(btn){
+  var show=false;
+  ["sf-emp-pass","sf-emp-pass2"].forEach(function(id){
+    var el=$(id);if(!el)return;
+    if(el.type==="password")show=true;
+  });
+  ["sf-emp-pass","sf-emp-pass2"].forEach(function(id){
+    var el=$(id);if(el)el.type=show?"text":"password";
+  });
+  document.querySelectorAll(".emp-pass-toggle").forEach(function(b){
+    b.textContent=show?"Ocultar":"Mostrar";
+    b.setAttribute("aria-pressed",show?"true":"false");
+  });
+}
+/* lê e valida o bloco de acesso ANTES de salvar qualquer coisa.
+   A senha vive só neste objeto local até a chamada ao servidor:
+   nunca entra no cadastro (p), no estado nem no aparelho. */
+function empReadAccessForm(existingPro,proEmail){
   var createEl=$("sf-emp-create");
-  if(!createEl)return {changed:false};
+  if(!createEl)return {present:false,want:false,pass:""};
+  var passEl=$("sf-emp-pass"),pass2El=$("sf-emp-pass2");
+  var pass=passEl?passEl.value:"";
+  var pass2=pass2El?pass2El.value:"";
   var want=createEl.checked;
+  var linked=!!(existingPro&&existingPro.userId);
+  function bad(msg,focusId){return {present:true,want:want,pass:"",error:msg,focusId:focusId}}
+  if((pass||pass2)&&!want)
+    return bad("Marque “Criar acesso do funcionário” para definir a senha dela.","sf-emp-create");
+  if(want&&!proEmail)
+    return bad("Para criar o acesso do funcionário, preencha o e-mail acima: ele é o login dela em Sou Funcionário.","sf-pro-email");
+  if(want&&!linked&&!pass)
+    return bad("Defina a senha de acesso do funcionário: é com ela (e o e-mail acima) que ela entra direto na agenda dela, sem convite.","sf-emp-pass");
+  if(want&&linked&&!pass&&existingPro
+     &&proEmail!==proEmailNorm(existingPro.email))
+    return bad("Você trocou o e-mail dela: defina uma senha abaixo para o login dela passar a ser o e-mail novo (senão ela continua entrando com o e-mail antigo).","sf-emp-pass");
+  if(pass&&!empPassValid(pass))
+    return bad("A senha de acesso precisa de pelo menos 8 caracteres, com letra e número.","sf-emp-pass");
+  if(pass&&pass!==pass2)
+    return bad("A confirmação não confere com a senha de acesso. Confira e tente de novo.","sf-emp-pass2");
+  return {present:true,want:want,pass:pass,linked:linked};
+}
+function empClearPassFields(){
+  ["sf-emp-pass","sf-emp-pass2"].forEach(function(id){
+    var el=$(id);if(el)el.value="";
+  });
+}
+/* aplica o bloco no cadastro (sem gravar ainda, sem guardar senha) */
+function empApplyAccessForm(p,form){
+  if(!form||!form.present)return {changed:false};
   var before=empAccessStatus(p);
   p.accessPermissions={
     update_status:!!($("sf-emp-perm-status")&&$("sf-emp-perm-status").checked),
     view_client_contact:!!($("sf-emp-perm-contact")&&$("sf-emp-perm-contact").checked)};
-  if(want&&before==="none"){p.accessStatus="invited";p.invitedAt=new Date().toISOString()}
-  if(want&&(before==="inactive"||before==="revoked")){
+  if(form.want){
+    /* com conta já vinculada, liberar é ativar; sem conta, fica
+       pendente até a Edge Function criar e vincular (aí vira active) */
     p.accessStatus=p.userId?"active":"invited";
     if(p.accessStatus==="invited")p.invitedAt=new Date().toISOString();
+  }else if(before!=="none"&&before!=="revoked"){
+    p.accessStatus="inactive"; /* bloquear sem apagar nada */
   }
-  if(!want&&before!=="none")p.accessStatus="inactive";
-  return {changed:true,want:want,before:before,
-    invite:p.accessStatus==="invited"&&(before!=="invited")};
+  return {changed:true,want:form.want,before:before,
+    needsAccount:!!(form.want&&form.pass)};
 }
 function empIsMissingAccessColumn(err){
   var m=String((err&&err.message)||""),c=String((err&&err.code)||"");
   return (c==="PGRST204"||c==="42703"||/schema cache/i.test(m))
     &&/access_|user_id|invited_at|invite_sent_at/i.test(m);
 }
-/* tenta enviar o convite pela Edge Function; sem ela/SMTP, devolve
-   false e a tela mantém o estado honesto "registrado, não enviado" */
-async function empTrySendInvite(b,p){
-  try{
-    var res=await cloudFetch("/functions/v1/invite-employee",
-      {method:"POST",body:{professional_id:p.cloudId,business_id:b.cloudId||b.id,
-        email:proEmailNorm(p.email)}});
-    if(res&&(res.sent||res.invite_sent_at)){
-      p.inviteSentAt=res.invite_sent_at||new Date().toISOString();
-      return true;
-    }
-    return false;
-  }catch(e){return false}
+/* cria/redefine a conta dela pela Edge Function employee-access,
+   com o token do dono: a sessão do dono não é tocada e nenhum
+   e-mail de convite/confirmação é enviado (conta já confirmada) */
+async function empCreateOrResetAccount(b,p,password){
+  var res=await cloudFetch("/functions/v1/employee-access",
+    {method:"POST",body:{professional_id:p.cloudId,
+      business_id:b.cloudId||b.id,email:proEmailNorm(p.email),
+      password:password,access_permissions:empPerms(p)}});
+  if(!res||!res.ok||!res.user_id)
+    throw cloudErr("resposta_invalida",
+      "O servidor não confirmou a criação do acesso do funcionário.");
+  p.userId=res.user_id;
+  p.accessStatus="active";
+  p.accessCloudPending=false;
+  return res;
 }
-/* grava status/permissões do acesso no mesmo professionals */
+/* grava status/permissões no mesmo professionals e, quando o dono
+   definiu senha, cria/redefine a conta dela no servidor */
 async function cloudSyncEmployeeAccess(b,p,opts){
   opts=opts||{};
   if(!b||!b.cloud||!p||!p.cloudId||typeof CLOUD==="undefined"||!CLOUD.session)
     return {ok:false,reason:"local"};
+  var account=null,accountError=null;
+  if(opts.password){
+    try{
+      account=await empCreateOrResetAccount(b,p,opts.password);
+    }catch(e){accountError=e}
+    opts.password=""; /* descarta a senha assim que a chamada termina */
+  }
   var payload={access_status:empAccessStatus(p),
     access_permissions:empPerms(p),
     access_updated_at:new Date().toISOString()};
@@ -6892,19 +7149,43 @@ async function cloudSyncEmployeeAccess(b,p,opts){
   }catch(e){
     if(empIsMissingAccessColumn(e)){
       p.accessCloudPending=true;
-      return {ok:false,reason:"sql",error:e};
+      return {ok:false,reason:"sql",error:e,account:account};
     }
-    return {ok:false,reason:"error",error:e};
+    if(!accountError)return {ok:false,reason:"error",error:e};
   }
-  var sent=false;
-  if(opts.invite&&empAccessStatus(p)==="invited")
-    sent=await empTrySendInvite(b,p);
-  return {ok:true,sent:sent};
+  if(accountError){
+    var missing=accountError.status===404
+      ||/not found|function/i.test(String(accountError.message||""));
+    return {ok:true,account:null,
+      reason:missing?"function_missing":"account_error",error:accountError};
+  }
+  return {ok:true,account:account};
 }
 function empAccessToast(b,p,result,opts){
   opts=opts||{};
+  if(result&&result.account){
+    toast(result.account.created
+      ?"Acesso pronto! "+p.name+" já entra em Sou Funcionário com "+p.email
+        +" e a senha que você definiu, direto na agenda dela."
+      :"Senha redefinida! "+p.name+" entra em Sou Funcionário com "+p.email
+        +" e a nova senha, direto na agenda dela.");
+    return;
+  }
+  if(result&&result.reason==="function_missing"){
+    toast("Cadastro salvo, mas a conta de "+p.name+" ainda NÃO foi criada: "
+      +"falta conectar a criação de acesso no servidor (Edge Function employee-access). "
+      +"A senha não ficou guardada — depois de conectar, reabra o cadastro dela, "
+      +"defina a senha de novo e salve. Nenhum convite foi enviado.");
+    return;
+  }
+  if(result&&result.reason==="account_error"){
+    toast("Cadastro salvo, mas o acesso de "+p.name+" não foi criado: "
+      +cloudFriendlyError(result.error)
+      +" A senha não ficou guardada.");
+    return;
+  }
   if(result&&result.reason==="sql"){
-    toast("Acesso registrado neste aparelho, mas ainda falta o SQL do Sou Funcionário no Supabase para gravar na nuvem. Nenhum convite foi enviado.");
+    toast("Acesso registrado neste aparelho, mas ainda falta o SQL do Sou Funcionário no Supabase para gravar na nuvem. A senha não ficou guardada.");
     return;
   }
   if(result&&!result.ok){
@@ -6913,41 +7194,35 @@ function empAccessToast(b,p,result,opts){
     return;
   }
   var s=empAccessStatus(p);
-  if(s==="invited")toast(result&&result.sent
-    ?"Convite enviado para "+p.email+". Ela cria a própria senha pelo link do e-mail."
-    :"Convite registrado para "+p.email+", mas o e-mail ainda não foi enviado (envio não conectado no Supabase). Use Reenviar convite depois de conectar.");
-  else if(s==="active")toast("Acesso do funcionário ativo para "+(p.email||p.name)+".");
-  else if(s==="inactive")toast("Acesso desativado. Cadastro e histórico de "+p.name+" continuam guardados.");
+  if(s==="active")toast("Acesso do funcionário ativo para "+(p.email||p.name)
+    +". Ela entra em Sou Funcionário direto na agenda dela.");
+  else if(s==="invited")toast("Acesso de "+p.name+" pendente para "+p.email
+    +": defina a senha no cadastro dela para liberar a entrada direta.");
+  else if(s==="inactive")toast("Acesso bloqueado. Cadastro e histórico de "+p.name+" continuam guardados.");
   else if(s==="revoked")toast("Acesso revogado. Cadastro e histórico de "+p.name+" continuam guardados.");
   else toast("Permissões do acesso atualizadas.");
 }
-/* ações do dono nos cards/formulário: ativar, desativar, revogar,
-   reenviar — nunca apaga profissional nem histórico */
+/* ações do dono nos cards/formulário: bloquear, reativar, revogar —
+   nunca apaga profissional nem histórico */
 async function empOwnerAction(action,cloudId){
   var b=bizById(state.ownerBiz);
   if(!b||!ownsBiz(b)){toast("Só o dono desta loja gerencia acessos de funcionário.");return}
   var p=(b.pros||[]).filter(function(x){return String(x.cloudId||"")===String(cloudId)})[0];
   if(!p){toast("Profissional não encontrada nesta loja.");return}
-  var invite=false;
-  if(action==="emp-owner-resend"){
-    if(!proEmailNorm(p.email)){toast("Cadastre o e-mail de notificações dela primeiro: ele é o e-mail de acesso.");return}
-    if(empAccessStatus(p)==="none"||empAccessStatus(p)==="revoked"
-       ||empAccessStatus(p)==="inactive"){
-      p.accessStatus=p.userId?"active":"invited";
-      p.invitedAt=new Date().toISOString();
+  if(action==="emp-owner-activate"){
+    if(!p.userId){
+      toast("Para liberar "+p.name+", abra Editar no cadastro dela e defina e-mail e senha de acesso. Ao salvar, ela já entra direto.");
+      return;
     }
-    invite=empAccessStatus(p)==="invited";
-  }else if(action==="emp-owner-activate"){
-    p.accessStatus=p.userId?"active":"invited";
-    if(p.accessStatus==="invited"){p.invitedAt=new Date().toISOString();invite=true}
+    p.accessStatus="active";
   }else if(action==="emp-owner-deactivate"){
     p.accessStatus="inactive";
   }else if(action==="emp-owner-revoke"){
     p.accessStatus="revoked";
   }else return;
-  var result=await cloudSyncEmployeeAccess(b,p,{invite:invite});
+  var result=await cloudSyncEmployeeAccess(b,p,{});
   if(typeof gxSaveNow==="function")gxSaveNow();
-  empAccessToast(b,p,result,{invite:invite});
+  empAccessToast(b,p,result,{});
   if(state.mode==="owner"&&$("view-owner").classList.contains("active"))renderOwner();
 }
 /* ----- entrada do funcionário ----- */
@@ -6971,14 +7246,14 @@ function openEmployeeLogin(){
   var b=tenantBiz();
   var sub=$("emp-login-sub");
   if(sub)sub.textContent=b&&!bizIsExample(b)
-    ?"Entre com o e-mail do seu convite e a senha que você mesmo criou para ver só a sua agenda no "+b.name+"."
-    :"Entre com o e-mail do seu convite e a senha que você mesmo criou para ver só a sua agenda.";
+    ?"Entre com o e-mail e a senha de acesso que o dono cadastrou para você, para ver só a sua agenda no "+b.name+"."
+    :"Entre com o e-mail e a senha de acesso que o dono cadastrou para você, para ver só a sua agenda.";
   setAccent(null);showView("employee-login");
   var em=$("emp-login-email");
   if(em)setTimeout(function(){em.focus()},60);
 }
 /* vínculo do usuário logado com o cadastro de profissional:
-   RPC de claim (liga pelo e-mail do convite no primeiro acesso) e,
+   RPC de claim (reserva: liga pelo e-mail se a conta já existia) e,
    de reserva, leitura do próprio professionals por user_id */
 async function empFindLink(user){
   if(!user||!CLOUD.session)return null;
@@ -7042,8 +7317,8 @@ async function submitEmployeeLogin(e){
     if(!link){
       cloudMsg("emp-login-msg",
         "Você entrou, mas este e-mail ainda não está ligado a um cadastro de funcionário. "
-        +"Peça ao dono para criar seu acesso no seu cadastro de profissional, com este mesmo e-mail, "
-        +"e reenviar o convite. Se o acesso foi criado agora, pode faltar ativar o vínculo no servidor (SQL do Sou Funcionário).","err");
+        +"Peça ao dono para conferir, no seu cadastro de profissional, o e-mail e a senha de acesso definidos para você. "
+        +"Se o acesso foi criado agora, pode faltar ativar o vínculo no servidor (SQL do Sou Funcionário).","err");
       toast("Este e-mail ainda não tem acesso de funcionário vinculado.");
       return;
     }
@@ -7094,8 +7369,8 @@ async function empRecoverySend(){
   try{
     await cloudFetch("/auth/v1/recover",{method:"POST",body:{email:email}});
     cloudMsg("emp-login-msg",
-      "Se o dono já criou seu acesso com "+email+", você recebe um link para criar ou trocar sua senha. "
-      +"Confira a caixa de entrada e o spam. Se não chegar, o envio de e-mail pode ainda não estar conectado: peça ao dono para reenviar o convite.","ok");
+      "Se o dono já criou seu acesso com "+email+", você recebe um link para trocar sua senha. "
+      +"Confira a caixa de entrada e o spam. Se não chegar, peça ao dono para redefinir sua senha direto no seu cadastro de profissional.","ok");
     toast("Link solicitado (se o acesso existir).");
   }catch(err){
     var text=cloudFriendlyError(err);
@@ -7110,7 +7385,7 @@ async function empRecoveryReset(){
   $("e-emp-new-pass").classList.toggle("show",!okPass);
   if(!okPass){toast("A senha precisa de pelo menos 8 caracteres, com letra e número.");return}
   if(!CLOUD.session||!CLOUD.session.access_token){
-    cloudMsg("emp-login-msg","Abra primeiro o link que chegou no seu e-mail — é ele que autoriza criar sua senha.","err");
+    cloudMsg("emp-login-msg","Abra primeiro o link que chegou no seu e-mail — é ele que autoriza trocar sua senha. Sem o link, peça ao dono para redefinir sua senha no seu cadastro.","err");
     toast("Abra o link do seu e-mail primeiro.");
     return;
   }
@@ -7127,7 +7402,7 @@ async function empRecoveryReset(){
     }
     EMP.link=link;empMirrorAccount(user,link);authSave();
     await openEmployeePanel();
-    toast("Senha criada. Você já está na sua agenda.");
+    toast("Senha atualizada. Você já está na sua agenda.");
   }catch(err){
     var text=cloudFriendlyError(err);
     cloudMsg("emp-login-msg",text,"err");toast(text);
@@ -8329,10 +8604,10 @@ async function cloudInit(){
       if(CLOUD.recovery){
         var accNow=currentAccount();
         if(accNow&&accNow.role==="employee"&&EMP.link){
-          /* convite/recuperação do funcionário: ele cria a própria senha */
+          /* recuperação do funcionário: ele troca a própria senha */
           setAccent(null);showView("employee-login");
           $("emp-recovery-box").hidden=false;$("emp-recovery-step2").hidden=false;
-          cloudMsg("emp-login-msg","Convite confirmado. Crie sua senha abaixo para entrar na sua agenda.","ok");
+          cloudMsg("emp-login-msg","Link confirmado. Defina sua nova senha abaixo para entrar na sua agenda.","ok");
         }else{
           setAccent(null);showView("login");
           $("recovery-box").hidden=false;$("recovery-step2").hidden=false;
@@ -13324,15 +13599,16 @@ function salonModuleProfissionais(b,d){
           +(p.email&&p.emailCloudPending?' <span class="tagchip amber">e-mail aguardando SQL</span>':"")
           +'</p>':"")
         +'<p style="margin-top:13px">🕐 '+esc(p.schedule||"Seg a Sáb")+'<br>📞 '+esc(p.phone||"")
-        +'<br>E-mail de notificações: '+(p.email?esc(p.email):"não cadastrado (ela não recebe e-mail)")
+        +'<br>E-mail (notificações e acesso): '+(p.email?esc(p.email):"não cadastrado (sem acesso de funcionário)")
         +'</p>'
         +'<p style="margin-top:8px">'+empChipHTML(p)+'</p>'
         +(p.cloudId&&empAccessStatus(p)!=="none"
           ?'<div class="emp-owner-actions">'
-           +'<button class="sbtn ghost small" type="button" data-action="emp-owner-resend" data-arg="'+esc(p.cloudId)+'">Reenviar convite</button>'
            +(empAccessStatus(p)==="active"
-             ?'<button class="sbtn ghost small" type="button" data-action="emp-owner-deactivate" data-arg="'+esc(p.cloudId)+'">Desativar acesso</button>'
-             :'<button class="sbtn ghost small" type="button" data-action="emp-owner-activate" data-arg="'+esc(p.cloudId)+'">Ativar acesso</button>')
+             ?'<button class="sbtn ghost small" type="button" data-action="emp-owner-deactivate" data-arg="'+esc(p.cloudId)+'">Bloquear acesso</button>'
+             :(p.userId
+               ?'<button class="sbtn ghost small" type="button" data-action="emp-owner-activate" data-arg="'+esc(p.cloudId)+'">Reativar acesso</button>'
+               :'<button class="sbtn ghost small" type="button" data-action="salon-form-open" data-arg="professional:'+i+'">Definir senha de acesso</button>'))
            +(empAccessStatus(p)!=="revoked"
              ?'<button class="sbtn danger small" type="button" data-action="emp-owner-revoke" data-arg="'+esc(p.cloudId)+'">Revogar</button>'
              :"")
@@ -13756,11 +14032,13 @@ function salonFormHTML(b,d){
     if(p)slKeysFromText(p.spec||"").forEach(function(k){
       if(sugKeys.indexOf(k)===-1)sugKeys.push(k)});
     body=sfField("Nome",sfInput("sf-name",p?p.name:"","text","Nome completo"))
-      +sfField("E-mail para receber notificações (opcional)",
+      +sfField("E-mail do funcionário — notificações e acesso (opcional)",
         '<input id="sf-pro-email" type="email" inputmode="email" autocomplete="email" '
         +'value="'+esc(p?p.email||"":"")+'" placeholder="Ex.: ana@email.com">'
-        +'<p class="sl-form-note">Só ela recebe, neste e-mail, os agendamentos marcados com ela '
-        +'(novo, cancelado ou alterado). Pode deixar vazio. O WhatsApp do salão continua '
+        +'<p class="sl-form-note">Este e-mail é o login dela em Sou Funcionário (senha definida '
+        +'logo abaixo) e também recebe só os agendamentos marcados com ela '
+        +'(novo, cancelado ou alterado). Pode deixar vazio se ela não for ter acesso. '
+        +'O WhatsApp do salão continua '
         +'sendo o canal principal da loja — não é WhatsApp dela. '
         +'Estado real hoje: cada agendamento dela fica registrado na fila de notificações '
         +'com este e-mail; o disparo automático de e-mail está em ativação (provedor ainda '
@@ -14003,10 +14281,19 @@ function salonSaveForm(){
       var emailEl=$("sf-pro-email");if(emailEl)emailEl.focus();
       return;
     }
-    var empCreateEl=$("sf-emp-create");
-    if(empCreateEl&&empCreateEl.checked&&!proEmail){
-      toast("Para criar o acesso do funcionário, preencha o e-mail de notificações: ele vira o e-mail de acesso dela.");
-      var empEmailEl=$("sf-pro-email");if(empEmailEl)empEmailEl.focus();
+    var existingPro=f.id!==undefined&&f.id!==null?b.pros[+f.id]:null;
+    var empForm=empReadAccessForm(existingPro,proEmail);
+    if(empForm.error){
+      toast(empForm.error);
+      var empFocusEl=empForm.focusId?$(empForm.focusId):null;
+      if(empFocusEl)empFocusEl.focus();
+      return;
+    }
+    if(empForm.want&&proEmail&&b.pros.some(function(x){
+        return x!==existingPro&&proEmailNorm(x.email)===proEmail
+          &&empAccessStatus(x)!=="none"})){
+      toast("Este e-mail já é o acesso de outra profissional desta loja. Cada funcionária precisa do próprio e-mail e da própria senha.");
+      var dupEmailEl=$("sf-pro-email");if(dupEmailEl)dupEmailEl.focus();
       return;
     }
     var atende=Array.prototype.map.call(
@@ -14050,7 +14337,7 @@ function salonSaveForm(){
     if(!p){p={color:"#9333ea"};b.pros.push(p)}
     p.name=sfVal("sf-name");p.spec=sfVal("sf-spec")||"Profissional";
     p.email=proEmail; /* vazio = sem notificação por e-mail para ela */
-    var empAccess=empApplyAccessForm(p);
+    var empAccess=empApplyAccessForm(p,empForm);
     p.atendimentos=atende;
     /* aplica a lista própria dela nos serviços da loja */
     psRows.forEach(function(r){
@@ -14089,11 +14376,12 @@ function salonSaveForm(){
       .map(function(sv){return String(sv.cloudId)}).concat(p._sharedIds);
     p.commission=Math.min(100,Math.max(0,sfNum("sf-commission")||40));
     p.phone=sfVal("sf-phone");p.goal=sfNum("sf-goal")||6000;p.schedule=sfVal("sf-schedule");
+    empClearPassFields();
     done("Profissional e serviços dela salvos"
       +(activeOwn.length?" ("+activeOwn.length+" serviço(s) ativo(s) na lista dela)":"")
       +". A cliente já vê só os serviços dela."
       +(!b.cloud&&empAccess&&empAccess.want
-        ?" Acesso do funcionário registrado nesta demonstração; numa loja real ele grava na nuvem e o convite vai para o e-mail dela."
+        ?" Nesta demonstração nenhuma conta é criada e a senha não fica guardada; numa loja real, ao salvar ela já entra em Sou Funcionário com esse e-mail e essa senha."
         :""));
     if(b.cloud){
       cloudSyncSalonProFull(b,p,deletedCloudIds).then(function(results){
@@ -14108,18 +14396,23 @@ function salonSaveForm(){
           +(deactivated?" "+deactivated+" exclusão(ões) viraram desativação para preservar histórico.":""));
         if(state.mode==="owner"&&state.ownerBiz===b.id)renderOwner();
         if(empAccess&&empAccess.changed){
-          cloudSyncEmployeeAccess(b,p,{invite:empAccess.invite}).then(function(result){
+          var empPassword=empAccess.needsAccount?empForm.pass:"";
+          empForm.pass="";
+          cloudSyncEmployeeAccess(b,p,{password:empPassword}).then(function(result){
+            empPassword="";
             if(typeof gxSaveNow==="function")gxSaveNow();
-            empAccessToast(b,p,result,{invite:empAccess.invite});
+            empAccessToast(b,p,result,{});
             if(state.mode==="owner"&&state.ownerBiz===b.id)renderOwner();
           });
-        }
+        }else{empForm.pass=""}
       }).catch(function(e){
+        empForm.pass="";
         delete p._sharedIds;
         toast("Salvo neste aparelho, mas a nuvem recusou: "+cloudFriendlyError(e)
           +" Confira a conexão e salve de novo para valer no site da cliente.");
       });
     }else{
+      empForm.pass="";
       delete p._sharedIds;
     }
     return;
@@ -23604,7 +23897,7 @@ document.addEventListener("click",function(e){
       break;
     case "emp-status":{
       var esp=String(arg).split("|");empSetStatus(esp[0],esp[1]);break;}
-    case "emp-owner-resend":
+    case "emp-pass-toggle":empTogglePass(el);break;
     case "emp-owner-activate":
     case "emp-owner-deactivate":
     case "emp-owner-revoke":
