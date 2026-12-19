@@ -161,6 +161,22 @@ textarea{min-height:84px;resize:vertical}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
 .err{display:none;color:var(--danger);font-size:.88rem;margin-top:6px;font-weight:600}
 .err.show{display:block}
+/* endereço da loja por CEP (cadastro + configurações do painel) */
+.cep-grid{display:grid;grid-template-columns:.85fr 1.6fr;gap:0 13px}
+.cep-grid-place{grid-template-columns:1.1fr 1.1fr .55fr}
+.cep-status{font-size:.88rem;line-height:1.45;margin:-4px 0 15px;color:var(--muted);font-weight:600}
+.cep-status.ok{color:var(--ok)}
+.cep-status.erro{color:var(--danger)}
+.salon-form .cep-status{color:#6d6390}
+.salon-form .cep-status.ok{color:#15803d}
+.salon-form .cep-status.erro{color:#dc2626}
+.fit-form-bg .salon-form .cep-status{color:#a79fd0}
+.fit-form-bg .salon-form .cep-status.ok{color:#7CFC4D}
+.fit-form-bg .salon-form .cep-status.erro{color:#fda4af}
+@media(max-width:560px){
+  .cep-grid-place{grid-template-columns:1fr .55fr}
+  .cep-grid-place .cep-bairro{grid-column:1/-1}
+}
 .porte-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
 .porte{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:13px 4px;font-weight:700;color:var(--ink)}
 .porte.selected{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -6124,11 +6140,13 @@ async function cloudSyncSalonCatalog(b){
 async function cloudSyncSalonSettings(b,d){
   if(!slCloudReady(b))return false;
   var digits=String((d&&d.phone)||"").replace(/\D/g,"");
-  var body={name:b.name,address:b.address||null,
+  var parts=bizAddressParts(b);
+  var body={name:b.name,address:formatStoreAddress(parts)||b.address||null,
+    city:parts.cidade||null,state:parts.uf||null,
+    zip_code:cepDigits(parts.cep).length===8?cepMask(parts.cep):null,
     description:slEncodeBizDescription(b)};
   if(digits.length>=10){body.whatsapp=digits;body.phone=digits;b.whats=digits}
-  await cloudFetch("/rest/v1/businesses?id=eq."+(b.cloudId||b.id),
-    {method:"PATCH",prefer:"return=representation",body:body});
+  await cloudWriteBusiness("/rest/v1/businesses?id=eq."+(b.cloudId||b.id),"PATCH",body);
   return true;
 }
 /* bloqueio de horário/folga do salão real: grava um registro de
@@ -7415,9 +7433,13 @@ async function empLoadData(){
   var link=EMP.link;
   EMP.loading=true;EMP.error="";
   try{
-    var bizRows=await cloudFetch("/rest/v1/businesses?id=eq."+link.business_id
-      +"&select=id,category,name,slug,address,whatsapp,photo_url&limit=1")||[];
+    var bizRows=await cloudSelectBusiness("/rest/v1/businesses?id=eq."+link.business_id,
+      "id,category,name,slug,address,city,state,zip_code,whatsapp,photo_url&limit=1",
+      "id,category,name,slug,address,whatsapp,photo_url&limit=1")||[];
     EMP.biz=bizRows[0]||{id:link.business_id,name:"Minha loja"};
+    if(EMP.biz.address)
+      EMP.biz.address=formatStoreAddress(parseStoreAddress(EMP.biz.address,
+        {cidade:EMP.biz.city,uf:EMP.biz.state,cep:EMP.biz.zip_code}))||EMP.biz.address;
     /* agenda só pela função no servidor: ela filtra o vínculo
        (profissional + loja) e omite o telefone da cliente quando o
        dono não liberou — o telefone nem chega neste navegador */
@@ -8280,8 +8302,8 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
   var cat=CLOUD_CAT_FROM_DB[row.category]||"salao";
   var catDef=CATEGORIES[cat];
   var existing=BUSINESSES.filter(function(b){return b.cloudId===row.id||b.id===row.id})[0];
-  var bairro="";
-  if(row.address){var parts=String(row.address).split("·");bairro=(parts[1]||"").replace(/,.*$/,"").trim()}
+  var addrParts=parseStoreAddress(row.address,
+    {cidade:row.city,uf:row.state,cep:row.zip_code});
   var biz=existing||{id:row.id,services:[],pros:[]};
   biz.cloudId=row.id;if(row.owner_id)biz.ownerId=row.owner_id;biz.category=cat;biz.type=catDef.label;
   biz.slug=normalizeSlug(row.slug||biz.slug||slugFromName(row.name));
@@ -8299,8 +8321,13 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
   if(row.tagline!==undefined&&row.tagline)biz.tagline=row.tagline;
   if(row.brand_color!==undefined)biz.brandColor=row.brand_color;
   if(row.logo_url)biz.photo=cloudSafePhoto(row.logo_url)||biz.photo;
-  biz.name=row.name;biz.bairro=bairro||biz.bairro||(row.city||"João Pessoa");
-  biz.address=row.address||((row.city||"João Pessoa"));
+  biz.name=row.name;
+  biz.zipCode=addrParts.cep;biz.street=addrParts.rua;biz.number=addrParts.numero;
+  biz.complement=addrParts.complemento;biz.city=addrParts.cidade||row.city||"";
+  biz.state=addrParts.uf;
+  biz.bairro=addrParts.bairro||biz.bairro||(row.city||"João Pessoa");
+  biz.address=row.address?(formatStoreAddress(addrParts)||row.address)
+    :((row.city||"João Pessoa"));
   biz.rating=biz.rating||"Novo";biz.reviews=biz.reviews||0;biz.dist=biz.dist||"perto de você";
   var dbBizPhoto=cloudSafePhoto(row.photo_url);
   biz.photo=dbBizPhoto||null;
@@ -8489,21 +8516,27 @@ async function cloudPublishBusiness(sg,acc){
   if(prog.eligible!==undefined)eligible=prog.eligible;
   prog.eligible=eligible;persist();
   var now=new Date(),trialEnd=new Date(now.getTime()+7*86400000);
+  var addrParts=draftAddressParts(d);
+  var addrBody={address:formatStoreAddress(addrParts)||null,
+    city:addrParts.cidade||null,state:addrParts.uf||null,
+    zip_code:cepDigits(addrParts.cep).length===8?cepMask(addrParts.cep):null};
   if(!prog.bizId){
-    var bizRow={owner_id:user.id,category:CLOUD_CAT_TO_DB[sg.cat],name:d.nome,
+    var bizRow=Object.assign({owner_id:user.id,category:CLOUD_CAT_TO_DB[sg.cat],name:d.nome,
       slug:normalizeSlug(d.slug||cloudSlug(d.nome)),phone:d.ownerFone||null,whatsapp:d.whats||null,
-      address:d.endereco+" · "+d.bairro+", João Pessoa",city:"João Pessoa",
-      is_published:!!eligible};
+      is_published:!!eligible},addrBody);
     var created;
     try{
-      created=await cloudFetch("/rest/v1/businesses",
-        {method:"POST",prefer:"return=representation",body:bizRow});
+      created=await cloudWriteBusiness("/rest/v1/businesses","POST",bizRow);
     }catch(e){
       if(e&&e.code==="23505")
         throw cloudErr("slug_taken","O endereço "+bizRow.slug+" já está em uso por outra loja. Volte aos dados do negócio e escolha outro endereço.");
       throw e;
     }
     prog.bizId=created[0].id;prog.bizRow=created[0];persist();
+  }else{
+    /* retomando um cadastro já criado: o endereço corrigido (CEP,
+       número etc.) atualiza a mesma loja, sem duplicar */
+    await cloudWriteBusiness("/rest/v1/businesses?id=eq."+prog.bizId,"PATCH",addrBody);
   }
   if(!prog.member){
     try{
@@ -8979,9 +9012,10 @@ async function cloudFetchTenantBusiness(slug){
   /* anônimo só lê loja PUBLICADA e só colunas públicas da página
      individual (sem owner_id/telefone do dono). Loja despublicada do
      próprio dono vem da leitura autenticada das lojas dele. */
-  var rows=await cloudFetch("/rest/v1/businesses?slug=eq."+encodeURIComponent(slug)
-    +"&is_published=eq.true"
-    +"&select=id,category,name,slug,description,whatsapp,address,city,is_published,photo_url",
+  var rows=await cloudSelectBusiness("/rest/v1/businesses?slug=eq."+encodeURIComponent(slug)
+    +"&is_published=eq.true",
+    "id,category,name,slug,description,whatsapp,address,city,state,zip_code,is_published,photo_url",
+    "id,category,name,slug,description,whatsapp,address,city,is_published,photo_url",
     {anon:true})||[];
   var row=rows[0];
   if(!row)return null;
@@ -12557,6 +12591,353 @@ function askCancel(id){
         :"Cancelado. O aviso ficou na central do dono e o lembrete foi cancelado.");
     });
 }
+/* ================= CEP / endereço completo da loja =================
+   Digitar o CEP preenche rua, bairro, cidade e UF pela API pública
+   ViaCEP; número e complemento são digitados e tudo continua
+   editável. Sem CEP, com CEP não encontrado ou sem internet, o
+   preenchimento manual segue normalmente — nada trava o cadastro.
+   Salvamento na loja (public.businesses): o endereço completo
+   formatado vai em address e a cidade em city (colunas que já
+   existem); state e zip_code são tentados e, se as colunas ainda
+   não existirem, a gravação repete sem elas, sem quebrar. SQL
+   exato para criar as duas colunas (rodar uma vez no Supabase):
+     alter table public.businesses add column if not exists state text;
+     alter table public.businesses add column if not exists zip_code text;
+   Formato exibido na página da loja:
+     Rua X, 123 - Sala 2 · Bairro, Cidade - UF · CEP 00000-000 */
+var CEP_UFS=["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG",
+  "PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+function cepDigits(v){return String(v||"").replace(/\D/g,"").slice(0,8)}
+function cepMask(v){
+  var d=cepDigits(v);
+  return d.length>5?d.slice(0,5)+"-"+d.slice(5):d;
+}
+function addrTrim(v){return String(v==null?"":v).trim()}
+function formatStoreAddress(p){
+  p=p||{};
+  var rua=addrTrim(p.rua||p.street),numero=addrTrim(p.numero||p.number),
+      comp=addrTrim(p.complemento||p.complement),bairro=addrTrim(p.bairro),
+      cidade=addrTrim(p.cidade||p.city),uf=addrTrim(p.uf||p.state).toUpperCase(),
+      cep=cepDigits(p.cep||p.zipCode||p.zip_code);
+  var line1=rua+(numero?", "+numero:"")+(comp?" - "+comp:"");
+  var cityUf=cidade+(uf?" - "+uf:"");
+  var tail=[bairro,cityUf].filter(Boolean).join(", ");
+  var out=line1;
+  if(tail)out+=(out?" · ":"")+tail;
+  if(cep.length===8)out+=(out?" · ":"")+"CEP "+cepMask(cep);
+  return out;
+}
+/* lê de volta o endereço formatado (e o formato antigo
+   "Rua, 500 · Bairro, Cidade") para preencher os campos */
+function parseStoreAddress(address,fallback){
+  fallback=fallback||{};
+  var p={cep:"",rua:"",numero:"",complemento:"",bairro:"",cidade:"",uf:""};
+  var s=addrTrim(address);
+  var cepM=s.match(/CEP\s*(\d{5})-?(\d{3})/i);
+  if(cepM){
+    p.cep=cepM[1]+"-"+cepM[2];
+    s=s.replace(/·?\s*CEP\s*\d{5}-?\d{3}/i,"").trim();
+  }
+  var parts=s.split("·").map(addrTrim).filter(Boolean);
+  var first=parts[0]||"",rest=parts.slice(1).join(" · ");
+  var m=first.match(/^(.*?),\s*([^,]+)$/);
+  if(m&&/(\d|s\/n)/i.test(m[2])){
+    p.rua=m[1].trim();
+    var nc=m[2].split(/\s+-\s+/);
+    p.numero=nc[0].trim();
+    p.complemento=nc.slice(1).join(" - ").trim();
+  }else p.rua=first;
+  if(rest){
+    var segs=rest.split(",").map(addrTrim).filter(Boolean);
+    var last=segs[segs.length-1]||"";
+    var ufM=last.match(/^(.*?)\s*-\s*([A-Za-z]{2})$/);
+    if(ufM&&CEP_UFS.indexOf(ufM[2].toUpperCase())>-1){
+      p.cidade=ufM[1].trim();p.uf=ufM[2].toUpperCase();segs.pop();
+    }else if(segs.length>1)p.cidade=segs.pop();
+    p.bairro=segs.join(", ");
+  }
+  if(!p.rua)p.rua=addrTrim(fallback.rua||fallback.street);
+  if(!p.numero)p.numero=addrTrim(fallback.numero||fallback.number);
+  if(!p.complemento)p.complemento=addrTrim(fallback.complemento||fallback.complement);
+  if(!p.bairro)p.bairro=addrTrim(fallback.bairro);
+  if(!p.cidade)p.cidade=addrTrim(fallback.cidade||fallback.city);
+  if(!p.uf)p.uf=addrTrim(fallback.uf||fallback.state).toUpperCase();
+  if(!p.cep&&cepDigits(fallback.cep||fallback.zipCode||fallback.zip_code).length===8)
+    p.cep=cepMask(fallback.cep||fallback.zipCode||fallback.zip_code);
+  return p;
+}
+function bizAddressParts(b){
+  if(!b)return parseStoreAddress("");
+  if(b.street||b.zipCode||b.city||b.state)
+    return parseStoreAddress(b.address,{rua:b.street,numero:b.number,
+      complemento:b.complement,bairro:b.bairro,cidade:b.city,
+      uf:b.state,cep:b.zipCode});
+  return parseStoreAddress(b.address,{bairro:b.bairro});
+}
+function applyAddressParts(b,p){
+  if(!b||!p)return b;
+  b.zipCode=cepMask(p.cep);b.street=addrTrim(p.rua);b.number=addrTrim(p.numero);
+  b.complement=addrTrim(p.complemento);
+  if(addrTrim(p.bairro))b.bairro=addrTrim(p.bairro);
+  b.city=addrTrim(p.cidade);b.state=addrTrim(p.uf).toUpperCase();
+  var formatted=formatStoreAddress(p);
+  if(formatted)b.address=formatted;
+  return b;
+}
+/* partes do endereço a partir dos dados do cadastro (rascunho novo
+   com cep/rua/... ou rascunho antigo só com endereco + bairro) */
+function draftAddressParts(d){
+  d=d||{};
+  if(d.rua||d.cidade||d.cep)
+    return {cep:cepMask(d.cep),rua:addrTrim(d.rua),numero:addrTrim(d.numero),
+      complemento:addrTrim(d.complemento),bairro:addrTrim(d.bairro),
+      cidade:addrTrim(d.cidade),uf:addrTrim(d.uf).toUpperCase()};
+  var p=parseStoreAddress(d.endereco,{bairro:d.bairro});
+  if(d.endereco&&!p.cidade)p.cidade="João Pessoa"; /* cidade implícita do formato antigo */
+  return p;
+}
+function cepFieldHTML(prefix,key,label,value,attrs,errText){
+  return '<div class="field"><label class="flabel" for="'+prefix+'-'+key+'">'+label+'</label>'
+    +'<input type="text" id="'+prefix+'-'+key+'" value="'+esc(value||"")+'" '+(attrs||"")+'>'
+    +(errText?'<div class="err" id="e-'+prefix+'-'+key+'">'+errText+'</div>':"")
+    +'</div>';
+}
+function cepFieldsHTML(prefix,p,opts){
+  opts=opts||{};p=p||{};
+  var errs=!!opts.errs;
+  var ufOptions='<option value="">UF</option>'+CEP_UFS.map(function(uf){
+    return '<option value="'+uf+'"'+(p.uf===uf?" selected":"")+'>'+uf+'</option>';
+  }).join("");
+  return '<div data-cep-block="'+prefix+'">'
+    +cepFieldHTML(prefix,"cep","CEP da loja <small>(preenche o endereço sozinho)</small>",
+      cepMask(p.cep),
+      'inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="Ex.: 58038-000"',
+      errs?"CEP incompleto: são 8 números (00000-000) — ou deixe vazio e preencha o endereço manualmente.":null)
+    +'<div class="cep-status" id="'+prefix+'-cep-msg" role="status" aria-live="polite">'
+    +'Digite o CEP e preenchemos rua, bairro, cidade e estado. Sem o CEP, é só preencher tudo manualmente.</div>'
+    +cepFieldHTML(prefix,"rua","Rua / logradouro",p.rua,
+      'autocomplete="street-address" placeholder="Ex.: Av. Epitácio Pessoa"',
+      errs?"Informe a rua / logradouro.":null)
+    +'<div class="cep-grid">'
+    +cepFieldHTML(prefix,"numero","Número",p.numero,
+      'autocomplete="off" placeholder="Ex.: 500 ou S/N"',
+      errs?"Informe o número (ou S/N).":null)
+    +cepFieldHTML(prefix,"complemento","Complemento <small>(opcional)</small>",p.complemento,
+      'autocomplete="off" placeholder="Ex.: Sala 2, loja 3, ponto de referência"',null)
+    +'</div>'
+    +'<div class="cep-grid cep-grid-place">'
+    +'<div class="cep-bairro">'
+    +cepFieldHTML(prefix,"bairro","Bairro",p.bairro,
+      'autocomplete="off" placeholder="Ex.: Tambaú"',
+      errs?"Informe o bairro.":null)
+    +'</div>'
+    +cepFieldHTML(prefix,"cidade","Cidade",p.cidade,
+      'autocomplete="address-level2" placeholder="Ex.: João Pessoa"',
+      errs?"Informe a cidade.":null)
+    +'<div class="field"><label class="flabel" for="'+prefix+'-uf">Estado</label>'
+    +'<select id="'+prefix+'-uf" autocomplete="address-level1" aria-label="Estado (UF)">'
+    +ufOptions+'</select>'
+    +(errs?'<div class="err" id="e-'+prefix+'-uf">Escolha o estado (UF).</div>':"")
+    +'</div></div></div>';
+}
+function readCepFields(prefix){
+  function v(key){var el=$(prefix+"-"+key);return el?el.value.trim():""}
+  return {cep:cepMask(v("cep")),rua:v("rua"),numero:v("numero"),
+    complemento:v("complemento"),bairro:v("bairro"),cidade:v("cidade"),
+    uf:v("uf").toUpperCase()};
+}
+/* CEP é opcional, mas se digitado precisa estar completo; rua,
+   bairro e cidade são o mínimo para o endereço ficar direitinho */
+function validateCepParts(p,opts){
+  opts=opts||{};
+  var digits=cepDigits(p.cep);
+  if(digits.length>0&&digits.length<8)
+    return {field:"cep",msg:"CEP incompleto: são 8 números (00000-000). Complete ou apague o CEP e preencha o endereço manualmente."};
+  if(addrTrim(p.rua).length<3)
+    return {field:"rua",msg:"Informe a rua / logradouro da loja (ou digite o CEP para preencher)."};
+  if(opts.requireNumero&&!addrTrim(p.numero))
+    return {field:"numero",msg:"Informe o número da loja (ou S/N, se não tiver número)."};
+  if(addrTrim(p.bairro).length<2)
+    return {field:"bairro",msg:"Informe o bairro da loja."};
+  if(addrTrim(p.cidade).length<2)
+    return {field:"cidade",msg:"Informe a cidade da loja."};
+  if((opts.requireUf||p.uf)&&CEP_UFS.indexOf(addrTrim(p.uf).toUpperCase())===-1)
+    return {field:"uf",msg:"Escolha o estado (UF) da loja."};
+  return null;
+}
+function bindCepFields(prefix,onChange){
+  var cepEl=$(prefix+"-cep");
+  if(!cepEl||cepEl.dataset.cepBound)return;
+  cepEl.dataset.cepBound="1";
+  var msgEl=$(prefix+"-cep-msg");
+  var lastLookup=cepDigits(cepEl.value).length===8?cepDigits(cepEl.value):"";
+  var seq=0;
+  function status(text,kind){
+    if(!msgEl)return;
+    msgEl.textContent=text;
+    msgEl.className="cep-status"+(kind?" "+kind:"");
+  }
+  function sync(){if(onChange)onChange(readCepFields(prefix))}
+  async function lookup(digits){
+    var mySeq=++seq;
+    status("Buscando o endereço pelo CEP…","");
+    try{
+      var ctrl=("AbortController" in window)?new AbortController():null;
+      var timer=ctrl?setTimeout(function(){ctrl.abort()},9000):null;
+      var res;
+      try{
+        res=await fetch("https://viacep.com.br/ws/"+digits+"/json/",
+          {signal:ctrl?ctrl.signal:undefined});
+      }finally{if(timer)clearTimeout(timer)}
+      if(!res.ok)throw new Error("cep_http_"+res.status);
+      var data=await res.json();
+      if(mySeq!==seq)return;
+      if(!data||data.erro){
+        status("CEP não encontrado. Confira os números ou preencha rua, bairro, "
+          +"cidade e estado manualmente — o cadastro não trava.","erro");
+        sync();return;
+      }
+      function fill(key,val){
+        var el=$(prefix+"-"+key);
+        if(el&&val)el.value=val;
+      }
+      fill("rua",data.logradouro);
+      fill("bairro",data.bairro);
+      fill("cidade",data.localidade);
+      fill("uf",data.uf);
+      status("Endereço encontrado: "+(data.localidade||"")+" - "+(data.uf||"")
+        +". Confira, complete o número e ajuste o que precisar.","ok");
+      sync();
+      var numEl=$(prefix+"-numero");
+      if(numEl&&!numEl.value.trim()&&document.activeElement===cepEl)numEl.focus();
+    }catch(e){
+      if(mySeq!==seq)return;
+      status("Não consegui buscar o CEP agora (sem internet ou serviço fora do ar). "
+        +"Preencha o endereço manualmente — o cadastro continua normalmente.","erro");
+      sync();
+    }
+  }
+  ["cep","rua","numero","complemento","bairro","cidade","uf"].forEach(function(key){
+    var el=$(prefix+"-"+key);
+    if(!el)return;
+    el.addEventListener("input",function(){
+      if(key==="cep"){
+        el.value=cepMask(el.value);
+        var digits=cepDigits(el.value);
+        if(digits.length<8){
+          lastLookup="";seq++;
+          status(digits.length
+            ?"Continue digitando: ao completar os 8 números, buscamos o endereço."
+            :"Digite o CEP e preenchemos rua, bairro, cidade e estado. Sem o CEP, é só preencher tudo manualmente.","");
+        }else if(digits!==lastLookup){
+          lastLookup=digits;lookup(digits);
+        }
+      }
+      sync();
+    });
+    el.addEventListener("change",sync);
+  });
+  cepEl.addEventListener("blur",function(){
+    var digits=cepDigits(cepEl.value);
+    if(digits.length>0&&digits.length<8)
+      status("CEP incompleto: são 8 números (00000-000). Você pode completar "
+        +"ou seguir preenchendo o endereço manualmente.","erro");
+  });
+}
+/* grava na loja tentando state/zip_code; se as colunas ainda não
+   existirem no banco, repete só com as colunas atuais */
+function cloudMissingAddrColumn(e){
+  if(!e)return false;
+  if(e.code==="PGRST204"||e.code==="42703")return true;
+  return /state|zip_code|schema cache/i.test(e.message||"");
+}
+async function cloudWriteBusiness(url,method,body){
+  try{
+    return await cloudFetch(url,{method:method,prefer:"return=representation",body:body});
+  }catch(e){
+    if(body&&("state" in body||"zip_code" in body)&&cloudMissingAddrColumn(e)){
+      var retry=Object.assign({},body);
+      delete retry.state;delete retry.zip_code;
+      return await cloudFetch(url,{method:method,prefer:"return=representation",body:retry});
+    }
+    throw e;
+  }
+}
+/* leitura da loja pedindo state/zip_code; sem as colunas (ou sem
+   permissão nelas), lê do jeito antigo — a página nunca quebra */
+async function cloudSelectBusiness(basePath,colsFull,colsBase,opts){
+  try{
+    return await cloudFetch(basePath+"&select="+colsFull,opts);
+  }catch(e){
+    if(cloudMissingAddrColumn(e)||(e&&e.code==="42501"))
+      return await cloudFetch(basePath+"&select="+colsBase,opts);
+    throw e;
+  }
+}
+async function cloudSyncStoreAddress(b){
+  if(!b||!b.cloud)return false;
+  var p=bizAddressParts(b);
+  await cloudWriteBusiness("/rest/v1/businesses?id=eq."+(b.cloudId||b.id),"PATCH",
+    {address:formatStoreAddress(p)||b.address||null,
+     city:p.cidade||null,state:p.uf||null,
+     zip_code:cepDigits(p.cep).length===8?cepMask(p.cep):null});
+  return true;
+}
+/* configurações do painel (todas as categorias): troca o campo único
+   de endereço pelo bloco de CEP, mantendo um campo oculto com o id
+   antigo já formatado para o salvamento de cada painel */
+function cepEnhanceSettingsForm(b,p,f,formEl){
+  if(!f||f.type!=="settings"||!formEl)return;
+  if(formEl.querySelector("[data-cep-block]"))return;
+  var addrInput=formEl.querySelector("[id$='-address']");
+  if(!addrInput)return;
+  var field=addrInput.closest?addrInput.closest(".field"):null;
+  if(!field)return;
+  var parts=bizAddressParts(b);
+  if(addrInput.value&&addrInput.value!==b.address)
+    parts=parseStoreAddress(addrInput.value,parts);
+  var hiddenId=addrInput.id;
+  field.outerHTML=cepFieldsHTML("st",parts,{})
+    +'<input type="hidden" id="'+hiddenId+'" value="'
+    +esc(formatStoreAddress(parts)||addrInput.value||"")+'">';
+  bindCepFields("st",function(partsNow){
+    var hidden=$(hiddenId);
+    if(hidden)hidden.value=formatStoreAddress(partsNow);
+  });
+  cepWrapSettingsSave(p);
+}
+function cepWrapSettingsSave(panel){
+  if(!panel||panel._cepWrapped)return;
+  var original=window[panel.saveFn];
+  if(typeof original!=="function")return;
+  panel._cepWrapped=true;
+  window[panel.saveFn]=function(){
+    var b=bizById(state.ownerBiz);
+    var f=b&&state[panel.key]?state[panel.key].form:null;
+    if(!b||!f||f.type!=="settings"||!$("st-cep")){original();return}
+    var parts=readCepFields("st");
+    var bad=validateCepParts(parts,{requireNumero:false,requireUf:false});
+    if(bad){
+      toast(bad.msg);
+      var el=$("st-"+bad.field);
+      if(el)el.focus();
+      return;
+    }
+    applyAddressParts(b,parts);
+    original();
+    if(typeof gxSaveNow==="function")gxSaveNow();
+    /* salão já grava nas configurações dele (cloudSyncSalonSettings);
+       as outras categorias gravam o endereço aqui */
+    if(b.cloud&&b.category!=="salao"){
+      cloudSyncStoreAddress(b).then(function(){
+        toast("Endereço da loja gravado na nuvem: já aparece certo na página do estabelecimento.");
+      }).catch(function(e){
+        toast("Endereço salvo neste aparelho; a nuvem recusou: "+cloudFriendlyError(e));
+      });
+    }
+  };
+}
+
 /* ================= cadastro: conta -> categoria -> plano -> loja =================
    Sem conta de proprietário vinculada não existe cadastro de loja. O teste
    grátis de 7 dias começa na publicação e vale uma única vez por conta
@@ -12585,12 +12966,14 @@ function captureSignupForm(){
   var sg=state.signup;
   if(!sg)return;
   if(sg.step===2&&$("s-nome")){
+    var addr=$("s-cep")?readCepFields("s"):draftAddressParts(sg.data);
     sg.data=Object.assign({},sg.data,{
       ownerNome:$("s-owner-nome").value,ownerEmail:$("s-owner-email").value,
       ownerFone:$("s-owner-fone").value,
       nome:$("s-nome").value,slug:$("s-slug")?$("s-slug").value:"",
-      bairro:$("s-bairro").value,
-      endereco:$("s-endereco").value,whats:$("s-whats").value,
+      cep:addr.cep,rua:addr.rua,numero:addr.numero,complemento:addr.complemento,
+      bairro:addr.bairro,cidade:addr.cidade,uf:addr.uf,
+      endereco:formatStoreAddress(addr),whats:$("s-whats").value,
       horario:$("s-horario").value});
   }else if(sg.step===3&&document.querySelector(".svc-name")){
     sg.services=readServices();
@@ -12722,7 +13105,8 @@ function renderSignup(){
   if(sg.step===2){
     var d=sg.data;
     html='<h2>Dados do seu negócio</h2><p class="hint">Seu nome e e-mail vieram da conta que você acabou de criar — confira e edite se precisar. '
-      +'O telefone/WhatsApp e os dados comerciais são preenchidos aqui. É assim que seu site individual aparece para os seus clientes.</p>'
+      +'Digite o <b>CEP da loja</b> que rua, bairro, cidade e estado preenchem sozinhos; complete número e complemento. '
+      +'É esse endereço completo que aparece na página do seu estabelecimento.</p>'
       +'<form novalidate>'
       +'<div class="field"><label class="flabel" for="s-owner-nome">Nome do proprietário</label>'
       +'<input type="text" id="s-owner-nome" autocomplete="name" placeholder="Ex.: Maria Silva" value="'+esc(d.ownerNome!==undefined?d.ownerNome:acc.name)+'">'
@@ -12740,12 +13124,7 @@ function renderSignup(){
       +'<input type="text" id="s-slug" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Ex.: salaodamaria" value="'+esc(d.slug||"")+'">'
       +'<div class="slug-preview" id="s-slug-preview"></div>'
       +'<div class="err" id="e-s-slug">Use letras minúsculas, números e hífen (3 a 48 caracteres). Esse endereço é só seu.</div></div>'
-      +'<div class="field"><label class="flabel" for="s-bairro">Bairro</label>'
-      +'<input type="text" id="s-bairro" placeholder="Ex.: Tambaú" value="'+esc(d.bairro||"")+'">'
-      +'<div class="err" id="e-s-bairro">Informe o bairro.</div></div>'
-      +'<div class="field"><label class="flabel" for="s-endereco">Endereço</label>'
-      +'<input type="text" id="s-endereco" placeholder="Ex.: Av. Epitácio Pessoa, 500" value="'+esc(d.endereco||"")+'">'
-      +'<div class="err" id="e-s-endereco">Informe o endereço.</div></div>'
+      +cepFieldsHTML("s",draftAddressParts(d),{errs:true})
       +'<div class="field"><label class="flabel" for="s-whats">WhatsApp do negócio</label>'
       +'<input type="tel" id="s-whats" inputmode="tel" placeholder="(83) 99999-9999" value="'+esc(d.whats!==undefined?d.whats:(acc.phone||""))+'">'
       +'<div class="err" id="e-s-whats">Informe um WhatsApp válido com DDD, ex.: (83) 99999-9999.</div></div>'
@@ -12783,6 +13162,9 @@ function renderSignup(){
       +'<div class="err" id="e-pro">Informe pelo menos um profissional.</div></form>'
       +'<div class="summary-chip">Ao publicar, o site individual do <b>'+esc(sg.data.nome||"seu negócio")+'</b> entra no ar em <b>'
       +esc(storePublicUrl(sg.data.slug||slugFromName(sg.data.nome||"")))+'</b>, vinculado só à sua conta. '
+      +(formatStoreAddress(draftAddressParts(sg.data))
+        ?'Endereço que aparece na página da loja: <b>'
+         +esc(formatStoreAddress(draftAddressParts(sg.data)))+'</b>. ':"")
       +(trialEligible()
         ?'O <b>teste grátis de 7 dias</b> começa agora e termina em <b>'+fmtBR(addDaysTo(authToday(),7))
          +'</b>; depois, Plano Pro <b>'+money(AUTH.planPrice)+'/mês</b>.'
@@ -12795,7 +13177,10 @@ function renderSignup(){
       +'(aceite registrado na criação da sua conta).</p>';
   }
   $("signup-body").innerHTML=html;
-  if(sg.step===2)bindSlugPreview();
+  if(sg.step===2){
+    bindSlugPreview();
+    bindCepFields("s",function(){captureSignupForm();saveSignupDraft(true)});
+  }
   saveSignupDraft(true);
 }
 function pickSignupCat(c){
@@ -12942,9 +13327,9 @@ async function signupNext(){
         ownerEmail=$("s-owner-email").value.trim().toLowerCase(),
         ownerFone=$("s-owner-fone").value.trim(),
         ownerFoneDigits=ownerFone.replace(/\D/g,""),
-        nome=$("s-nome").value.trim(),bairro=$("s-bairro").value.trim(),
+        nome=$("s-nome").value.trim(),
         slug=normalizeSlug($("s-slug")?$("s-slug").value:slugFromName(nome)),
-        endereco=$("s-endereco").value.trim(),whats=$("s-whats").value.replace(/\D/g,"");
+        addr=readCepFields("s"),whats=$("s-whats").value.replace(/\D/g,"");
     var ok=true;
     $("e-s-owner-nome").classList.toggle("show",ownerNome.length<2);if(ownerNome.length<2)ok=false;
     var okOwnerEmail=validEmail(ownerEmail);
@@ -12960,8 +13345,23 @@ async function signupNext(){
       $("e-s-slug").classList.toggle("show",!okSlug);
     }
     if(!okSlug)ok=false;
-    $("e-s-bairro").classList.toggle("show",bairro.length<2);if(bairro.length<2)ok=false;
-    $("e-s-endereco").classList.toggle("show",endereco.length<4);if(endereco.length<4)ok=false;
+    var addrChecks={
+      cep:cepDigits(addr.cep).length===0||cepDigits(addr.cep).length===8,
+      rua:addr.rua.length>=3,numero:addr.numero.length>=1,
+      bairro:addr.bairro.length>=2,cidade:addr.cidade.length>=2,
+      uf:CEP_UFS.indexOf(addr.uf)>-1};
+    var addrBad=validateCepParts(addr,{requireNumero:true,requireUf:true});
+    Object.keys(addrChecks).forEach(function(key){
+      var errEl=$("e-s-"+key);
+      if(errEl)errEl.classList.toggle("show",!addrChecks[key]);
+    });
+    if(addrBad){
+      ok=false;
+      var addrMsg=$("s-cep-msg");
+      if(addrMsg){addrMsg.textContent=addrBad.msg;addrMsg.className="cep-status erro"}
+      var badEl=$("s-"+addrBad.field);
+      if(badEl)setTimeout(function(){badEl.focus()},60);
+    }
     $("e-s-whats").classList.toggle("show",!validWhatsBR(whats));if(!validWhatsBR(whats))ok=false;
     if(ok&&!(await slugAvailable(slug,null))){
       if($("e-s-slug")){
@@ -12975,8 +13375,11 @@ async function signupNext(){
        login é o da conta real e não muda por esta tela */
     acc.name=ownerNome;acc.phone=ownerFone;
     sg.data={ownerNome:ownerNome,ownerEmail:ownerEmail,ownerFone:ownerFone,
-      nome:nome,slug:slug,bairro:bairro,endereco:endereco,whats:phoneDigitsBR($("s-whats").value)||whats,
-      horario:$("s-horario").value,pros:sg.data.pros};
+      nome:nome,slug:slug,cep:addr.cep,rua:addr.rua,numero:addr.numero,
+      complemento:addr.complemento,bairro:addr.bairro,cidade:addr.cidade,uf:addr.uf,
+      endereco:formatStoreAddress(addr),whats:phoneDigitsBR($("s-whats").value)||whats,
+      horario:$("s-horario").value,pros:sg.data.pros,
+      cloudProgress:sg.data.cloudProgress};
     sg.step=3;
   }else if(sg.step===3){
     sg.services=readServices().filter(function(s){return s.name.length>=2&&s.price!==null&&s.price>0&&s.price<=99999});
@@ -13027,7 +13430,9 @@ async function publishBusiness(){
     biz={id:result.bizId,cloudId:result.bizId,cloud:true,category:sg.cat,type:cat.label,
       slug:normalizeSlug(sg.data.slug||slugFromName(sg.data.nome)),
       ownerId:acc.id,name:sg.data.nome,bairro:sg.data.bairro,
-      address:sg.data.endereco+" · "+sg.data.bairro+", João Pessoa",
+      zipCode:cepMask(sg.data.cep),street:sg.data.rua,number:sg.data.numero,
+      complement:sg.data.complemento,city:sg.data.cidade,state:sg.data.uf,
+      address:formatStoreAddress(draftAddressParts(sg.data)),
       rating:"Novo",reviews:0,dist:"perto de você",
       img:cat.imgs[0],alt:cat.alt+" — "+sg.data.nome,
       hours:sg.data.horario,accent:cat.accent,accentInk:"#fff",isNew:true,
@@ -13041,6 +13446,7 @@ async function publishBusiness(){
       due:result.trialEnd||addDaysTo(today,7),
       status:eligible?"trial":"inactive",payments:[],suspended:false,cloud:true};
   }else{
+    applyAddressParts(biz,draftAddressParts(sg.data));
     biz.hours=sg.data.horario||biz.hours;
     if(!biz.services||!biz.services.length)biz.services=sg.services;
     if(!biz.pros||!biz.pros.length)biz.pros=sg.data.pros.map(function(name,i){
@@ -24566,8 +24972,11 @@ function gxEnhanceForm(){
   var b=bizById(state.ownerBiz);if(!b)return;
   var p=gxPanel(b);if(!p)return;
   var f=state[p.key]&&state[p.key].form;if(!f)return;
-  var formEl=document.querySelector(".salon-form form");
-  if(!formEl||formEl.querySelector("[data-gx-photo-field]"))return;
+  var formEl=document.querySelector(".salon-form form")
+    ||document.querySelector("form.salon-form");
+  if(!formEl)return;
+  if(f.type==="settings"){cepEnhanceSettingsForm(b,p,f,formEl);return}
+  if(formEl.querySelector("[data-gx-photo-field]"))return;
   var d=gxData(b,false);if(!d)return;
   if(GX_PHOTO_FORMS[f.type]){
     var rec=gxFormRecord(b,p,d,f);
