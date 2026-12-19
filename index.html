@@ -5680,6 +5680,17 @@ function slApplyServiceRow(sv,row){
 function slApplyProRow(p,row,catDef,idx){
   var parsed=slParseSpecialty(row.specialty);
   p.name=row.name;p.cloudId=row.id;
+  /* e-mail de notificações: só vem na leitura do dono (a leitura
+     pública nem pede a coluna). Linha sem a coluna (SQL ainda não
+     rodado) não apaga o e-mail salvo neste aparelho; e-mail local
+     aguardando a coluna também não é apagado pelo null do banco. */
+  if(row.email!==undefined){
+    var dbEmail=proEmailNorm(row.email);
+    if(dbEmail||!(p.emailCloudPending&&p.email)){
+      if(dbEmail&&dbEmail===proEmailNorm(p.email))p.emailCloudPending=false;
+      p.email=dbEmail;
+    }
+  }
   p.spec=parsed.spec||(catDef?catDef.specs[idx%catDef.specs.length]:"Profissional");
   if(parsed.atendimentos)p.atendimentos=parsed.atendimentos;
   if(parsed.serviceNames)p.serviceNames=parsed.serviceNames;
@@ -5756,6 +5767,28 @@ function slEncodeBizDescription(b){
   }
   return desc||null;
 }
+/* ----- e-mail de notificações do profissional -----
+   Campo opcional no cadastro individual (começando pelo salão; a
+   fila no banco é comum a todas as categorias). Vazio = ela não
+   recebe e-mail; o WhatsApp do estabelecimento segue sendo o canal
+   principal da loja. Nunca existe WhatsApp individual do
+   funcionário aqui. O endereço é dado privado: a leitura pública
+   do catálogo não pede a coluna e o SQL da Etapa 6 tira o acesso
+   do anon a ela. */
+function proEmailNorm(raw){
+  return String(raw||"").trim().toLowerCase();
+}
+function proEmailValid(raw){
+  var e=proEmailNorm(raw);
+  if(!e)return true; /* vazio é permitido */
+  return e.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+}
+var PRO_EMAIL_COLUMN_MISSING=false;
+function cloudIsMissingEmailColumn(err){
+  var m=String((err&&err.message)||""),c=String((err&&err.code)||"");
+  return (c==="PGRST204"||c==="42703"||/schema cache/i.test(m))
+    &&/email/i.test(m);
+}
 /* ----- sincronização do catálogo do salão com o Supabase ----- */
 function slCloudReady(b){
   return !!(b&&b.cloud&&typeof CLOUD!=="undefined"&&CLOUD.session&&CLOUD.user
@@ -5817,13 +5850,36 @@ async function cloudSyncSalonPro(b,p,opts){
   var run=async function(){
     var body={business_id:b.cloudId||b.id,name:p.name,
       specialty:slEncodeSpecialty(p),is_active:true};
-    if(p.cloudId){
-      await cloudFetch("/rest/v1/professionals?id=eq."+p.cloudId,
-        {method:"PATCH",prefer:"return=representation",body:body});
+    var email=proEmailNorm(p.email);
+    async function send(withEmail){
+      var payload={};
+      Object.keys(body).forEach(function(k){payload[k]=body[k]});
+      if(withEmail)payload.email=email||null;
+      if(p.cloudId){
+        await cloudFetch("/rest/v1/professionals?id=eq."+p.cloudId,
+          {method:"PATCH",prefer:"return=representation",body:payload});
+      }else{
+        var created=await cloudFetch("/rest/v1/professionals",
+          {method:"POST",prefer:"return=representation",body:payload});
+        if(created&&created[0])p.cloudId=created[0].id;
+      }
+    }
+    if(PRO_EMAIL_COLUMN_MISSING){
+      /* coluna professionals.email ainda não criada no Supabase:
+         salva o resto do cadastro sem quebrar e marca o e-mail
+         como pendente de nuvem (sobe sozinho depois do SQL) */
+      await send(false);
+      p.emailCloudPending=!!email;
     }else{
-      var created=await cloudFetch("/rest/v1/professionals",
-        {method:"POST",prefer:"return=representation",body:body});
-      if(created&&created[0])p.cloudId=created[0].id;
+      try{
+        await send(true);
+        p.emailCloudPending=false;
+      }catch(e){
+        if(!cloudIsMissingEmailColumn(e))throw e;
+        PRO_EMAIL_COLUMN_MISSING=true;
+        await send(false);
+        p.emailCloudPending=!!email;
+      }
     }
     if(!(opts&&opts.skipLinks))await cloudSyncSalonProLinks(b,p);
     return true;
@@ -5888,9 +5944,14 @@ async function cloudDeactivateSalon(b,kind,cloudId){
 async function cloudSyncSalonCatalog(b){
   if(!slCloudReady(b)||b._catalogSyncing)return;
   var pendingSvcs=(b.services||[]).filter(function(sv){return !sv.cloudId});
-  var pendingPros=(b.pros||[]).filter(function(p){return !p.cloudId});
+  /* profissional sem id no banco OU com e-mail aguardando a coluna
+     professionals.email: tenta de novo ao abrir o painel (depois
+     que o SQL rodar, o e-mail sobe sem o dono precisar reeditar) */
+  var pendingPros=(b.pros||[]).filter(function(p){
+    return !p.cloudId||p.emailCloudPending});
   if(!pendingSvcs.length&&!pendingPros.length)return;
   b._catalogSyncing=true;
+  PRO_EMAIL_COLUMN_MISSING=false; /* tenta de novo: o SQL pode ter rodado */
   try{
     for(var j=0;j<pendingPros.length;j++)
       await cloudSyncSalonPro(b,pendingPros[j],{skipLinks:true});
@@ -5905,7 +5966,10 @@ async function cloudSyncSalonCatalog(b){
     for(var k=0;k<(b.pros||[]).length;k++)
       if(b.pros[k].cloudId)await cloudSyncSalonProLinks(b,b.pros[k]);
     if(typeof gxSaveNow==="function")gxSaveNow();
-    toast("Catálogo do salão sincronizado com a nuvem: serviços e profissionais já aparecem no site da cliente.");
+    var emailPending=(b.pros||[]).some(function(p){return p.emailCloudPending});
+    toast(emailPending
+      ?"Catálogo sincronizado, mas o e-mail de notificações ainda aguarda a coluna professionals.email no Supabase (SQL pendente). Ele ficou salvo neste aparelho e sobe sozinho depois."
+      :"Catálogo do salão sincronizado com a nuvem: serviços e profissionais já aparecem no site da cliente.");
     if(state.mode==="owner"&&state.ownerBiz===b.id
        &&$("view-owner").classList.contains("active"))renderOwner();
   }catch(e){
@@ -7100,6 +7164,8 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
     biz.pros=(pros||[]).map(function(p,i){
       return {name:p.name,spec:p.specialty||catDef.specs[i%catDef.specs.length],
         color:catDef.colors[i%catDef.colors.length],cloudId:p.id,
+        /* só a leitura do dono traz email; a pública nem pede */
+        email:p.email!==undefined?proEmailNorm(p.email):"",
         photo:cloudSafePhoto(p.photo_url)}});
   }
   /* loja já espelhada: só amarra os ids reais do banco nos serviços e
@@ -7113,6 +7179,14 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
       ||(biz.pros||[]).filter(function(x){return x.name===pr.name&&!x.cloudId})[0];
     if(!hit)return;
     hit.cloudId=pr.id;
+    if(pr.email!==undefined){
+      var dbEmail=proEmailNorm(pr.email);
+      if(dbEmail||!(hit.emailCloudPending&&hit.email)){
+        if(dbEmail&&dbEmail===proEmailNorm(hit.email))
+          hit.emailCloudPending=false;
+        hit.email=dbEmail;
+      }
+    }
     var dbProPhoto=cloudSafePhoto(pr.photo_url);
     if(dbProPhoto)hit.photo=dbProPhoto;
     else if(hit.photo&&String(hit.photo).indexOf("/storage/v1/object/public/")>-1)
@@ -7912,7 +7986,7 @@ async function cloudFetchMyBookings(force){
   return !failed;
 }
 /* cancelar / concluir / reagendar / criar pelo painel grava no banco */
-async function cloudSyncBooking(bk){
+async function cloudSyncBooking(bk,prevSnap){
   var b=bizById(bk.biz);
   if(!b||!b.cloud||!CLOUD.session||CLOUD_BK_SYNCING[bk.id])return;
   CLOUD_BK_SYNCING[bk.id]=true;
@@ -7946,10 +8020,19 @@ async function cloudSyncBooking(bk){
     }
     CLOUD_BK_SNAP[bk.id]=cloudBkSnapshot(bk);
     bk.cloudSyncError=null;
-    /* fila do WhatsApp: confirmação/cancelamento + lembrete -1h
-       (idempotente no servidor; o gatilho do banco também cobre) */
-    if(bk.cloudId)cloudQueueNotifications(bk.cloudId,
-      bk.status==="Cancelado"?"cancelled":"created")
+    /* fila de notificações (idempotente no servidor; o gatilho do
+       banco também cobre, sem duplicar): novo = confirmação +
+       lembrete -1h + e-mail da profissional; cancelado = aviso de
+       cancelamento; alteração de data/hora/profissional/serviço =
+       aviso de alteração. Mudança só de status (chegou, em
+       atendimento, finalizado) não gera e-mail novo. */
+    var prevFields=String(prevSnap||"").split("::")[2];
+    var prev=prevFields?prevFields.split("|"):null;
+    var relevantChange=!!prev&&(prev[1]!==bk.date||prev[2]!==bk.time
+      ||prev[4]!==bk.pro||prev[5]!==bk.service);
+    var notifEvent=bk.status==="Cancelado"?"cancelled"
+      :(relevantChange?"updated":"created");
+    if(bk.cloudId)cloudQueueNotifications(bk.cloudId,notifEvent)
       .then(function(){cloudFetchMyNotifications(true)});
     cloudFetchOccupancy(b);
     if(typeof gxSaveNow==="function")gxSaveNow();
@@ -8000,8 +8083,9 @@ function cloudWatchBookings(){
       return;
     }
     if(CLOUD_BK_SNAP[bk.id]!==snap&&!CLOUD_BK_SYNCING[bk.id]){
+      var prevSnap=CLOUD_BK_SNAP[bk.id];
       CLOUD_BK_SNAP[bk.id]=snap; /* tenta uma vez por alteração */
-      cloudSyncBooking(bk);
+      cloudSyncBooking(bk,prevSnap);
     }
   });
   Object.keys(CLOUD_BK_SNAP).forEach(function(id){
@@ -8032,23 +8116,38 @@ function cloudWatchBookings(){
       mensagem pronta (nome, serviço, profissional, data/hora e
       código). Loja real sem número válido NÃO mostra botão quebrado.
       Número fictício só aparece na vitrine de demonstração, rotulado.
-   2) Fila de notificações no banco (public.notifications): ao criar
-      ou cancelar um agendamento REAL, dono e cliente ganham os
-      eventos de confirmação/cancelamento e o lembrete de 1 hora
-      antes (scheduled_for = início - 1h), com status 'queued'
-      (pendente). Quem grava é a função no servidor
-      queue_booking_notifications (security definer, idempotente:
-      chamar de novo não duplica) + gatilho na tabela bookings, que
-      cobre cliente, painel do dono e qualquer outro caminho.
+   2) Fila de notificações no banco (public.notifications): ao criar,
+      cancelar ou alterar um agendamento REAL, o WhatsApp do
+      ESTABELECIMENTO ganha o evento (confirmação/cancelamento/
+      alteração + lembrete de 1 hora antes, scheduled_for =
+      início - 1h) e o E-MAIL só do profissional daquele agendamento
+      (professionals.email, opcional) ganha a linha channel='email'
+      com estabelecimento, cliente, serviço, profissional, data,
+      horário, valor e duração. Status 'queued' (pendente). Quem
+      grava é a função no servidor queue_booking_notifications
+      (security definer, idempotente: chamar de novo não duplica;
+      índice único booking_id+template) + gatilho na tabela
+      bookings, que cobre cliente, painel do dono e qualquer outro
+      caminho — sempre DEPOIS do agendamento gravado. Profissional
+      sem e-mail não gera linha; e-mail de um profissional/loja
+      nunca recebe agendamento de outro (a linha nasce do
+      professional_id/business_id do próprio agendamento).
+      NÃO existe WhatsApp individual do funcionário.
    3) A central de notificações do dono lê as notificações reais do
       banco da própria loja (sino/contador por loja, conta nova
-      zerada) e marcar como lida grava read_at no banco.
+      zerada), incluindo o status da fila de e-mail da profissional,
+      e marcar como lida grava read_at no banco.
    O QUE AINDA NÃO EXISTE (a tela diz isso com honestidade):
-   o DISPARO automático pelo WhatsApp. Hoje ninguém recebe mensagem
-   sozinho: o cliente toca no botão wa.me para avisar a loja e o
-   dono vê o aviso na central/sino. A fila fica gravada e pronta
-   para o disparador abaixo; nada é marcado como "enviado" sem
-   confirmação do provedor.
+   os DISPAROS automáticos de WhatsApp e de e-mail. Hoje ninguém
+   recebe mensagem sozinho: o cliente toca no botão wa.me para
+   avisar a loja, o dono vê o aviso na central/sino e o e-mail da
+   profissional fica registrado na fila. Nada é marcado como
+   "enviado" sem confirmação do provedor. Para o e-mail sair de
+   verdade falta, na conta do dono: rodar o SQL abaixo, criar a
+   conta no provedor (ex.: Resend), verificar o domínio remetente
+   (SPF/DKIM), guardar a chave como segredo da Edge Function e
+   publicar/agendar a função send-notification-emails (código
+   completo abaixo).
 
    DESENHO DO DISPARO AUTOMÁTICO (próximo passo):
    1) Número oficial na WhatsApp Business Platform (Cloud API da
@@ -8084,20 +8183,64 @@ function cloudWatchBookings(){
       por conversa iniciada pela empresa (template utilitário),
       cobrado pela Meta/provedor na conta do dono da plataforma.
 
-   SQL PENDENTE no Supabase (rodar uma vez no SQL Editor; testado em
-   17/12/2026: a tabela notifications existe, mas anon/authenticated
-   ainda não têm grant nem política nela — leitura responde 42501 e
-   a função queue_booking_notifications ainda não existe. Sem este
-   SQL, o app avisa na tela que a fila aguarda ativação no servidor
-   e o wa.me continua sendo o caminho real):
+   SQL PENDENTE no Supabase (rodar uma vez no SQL Editor, na conta
+   do dono; sem ele o app continua funcionando: o e-mail da
+   profissional fica salvo no aparelho do dono marcado como
+   "aguardando SQL", o cadastro não quebra e o wa.me segue sendo o
+   caminho real. Este bloco substitui o SQL antigo da Etapa 6 —
+   rodar ele inteiro, não os dois):
 
+   -- 1) e-mail individual do profissional (opcional, pode ser null)
+   alter table public.professionals
+     add column if not exists email text;
+   alter table public.professionals
+     drop constraint if exists professionals_email_check;
+   alter table public.professionals
+     add constraint professionals_email_check
+     check (email is null or (length(email) <= 254
+       and email ~* '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$'));
+   -- privacidade: o anon (cliente no site da loja) NÃO lê o e-mail.
+   -- Troca o grant da tabela inteira por grant só das colunas
+   -- públicas que o site usa:
+   revoke select on public.professionals from anon;
+   grant select (id, business_id, name, specialty, photo_url,
+                 is_active, created_at)
+     on public.professionals to anon;
+   grant select, insert, update on public.professionals
+     to authenticated;
+   -- CONFERIR as políticas de leitura de professionals depois:
+   --   select policyname, roles, cmd, qual from pg_policies
+   --    where tablename = 'professionals';
+   -- A leitura pública tem que ser só para anon (colunas acima);
+   -- authenticated só deve ler/escrever profissional da própria
+   -- loja (política de membro via business_members). Se existir
+   -- política pública de select para authenticated, restringir os
+   -- papéis dela para anon, senão outro dono logado leria e-mails.
+
+   -- 2) fila: status de envio registrado de verdade
    alter table public.notifications
      add column if not exists read_at timestamptz;
+   alter table public.notifications
+     add column if not exists sent_at timestamptz;
+   alter table public.notifications
+     add column if not exists attempts int not null default 0;
+   alter table public.notifications
+     add column if not exists last_error text;
+   alter table public.notifications
+     add column if not exists provider_message_id text;
+   alter table public.notifications
+     add column if not exists updated_at timestamptz not null
+       default now();
    alter table public.notifications
      drop constraint if exists notifications_status_check;
    alter table public.notifications
      add constraint notifications_status_check
-     check (status in ('queued','sent','failed','cancelled'));
+     check (status in ('queued','sending','sent','failed','cancelled'));
+   alter table public.notifications
+     drop constraint if exists notifications_channel_check;
+   alter table public.notifications
+     add constraint notifications_channel_check
+     check (channel in ('whatsapp','email','sms','push'));
    create unique index if not exists notifications_booking_template_uidx
      on public.notifications (booking_id, template)
      where booking_id is not null;
@@ -8119,20 +8262,28 @@ function cloudWatchBookings(){
                     where m.business_id = notifications.business_id
                       and m.user_id = auth.uid()));
 
+   -- 3) quem alimenta a fila (WhatsApp da loja + e-mail só do
+   --    profissional do agendamento), idempotente e sem duplicar
+   drop function if exists public.queue_booking_notifications(uuid,text);
    create or replace function public.queue_booking_notifications(
-     p_booking_id uuid, p_event text)
+     p_booking_id uuid, p_event text,
+     p_old_professional_id uuid default null)
    returns jsonb language plpgsql security definer
    set search_path = public as $$
    declare
-     v_bk record; v_when text; v_owner_phone text; v_client_phone text;
-     v_event text := p_event; v_queued int := 0;
+     v_bk record; v_old record; v_when text; v_details text;
+     v_owner_phone text; v_client_phone text; v_pro_email text;
+     v_dur int; v_value text; v_event text := p_event;
+     v_queued int := 0; v_rows int := 0; v_email_status text := null;
+     v_e_template text; v_e_title text; v_e_subject text; v_e_msg text;
    begin
-     if v_event not in ('created','cancelled') then
+     if v_event not in ('created','cancelled','updated') then
        raise exception 'evento_invalido'; end if;
      select bk.*, biz.name as biz_name, biz.whatsapp as biz_whats,
             biz.phone as biz_phone,
             coalesce(sv.name,'Serviço') as service_name,
-            coalesce(pr.name,'Profissional') as pro_name
+            coalesce(pr.name,'Profissional') as pro_name,
+            pr.email as pro_email
        into v_bk
        from public.bookings bk
        join public.businesses biz on biz.id = bk.business_id
@@ -8140,11 +8291,52 @@ function cloudWatchBookings(){
        left join public.professionals pr on pr.id = bk.professional_id
       where bk.id = p_booking_id;
      if not found then raise exception 'agendamento_nao_encontrado'; end if;
+     -- bloqueio de horário/folga não é agendamento de cliente
+     if v_bk.client_name like 'Bloqueio —%' then
+       return jsonb_build_object('booking_id', v_bk.id,
+         'event', v_event, 'queued', 0, 'email_queued', 0,
+         'skipped', 'bloqueio');
+     end if;
      -- a verdade é o status no banco: agendamento cancelado nunca
-     -- volta a gerar confirmação/lembrete, mesmo se pedirem 'created'
+     -- volta a gerar confirmação/lembrete, mesmo se pedirem 'created';
+     -- e ninguém forja cancelamento/alteração chamando a função na
+     -- mão: 'cancelled' só com o agendamento cancelado de verdade,
+     -- 'created' só pendente/confirmado, 'updated' só autenticado
+     -- (o gatilho cobre a transição real) e, sendo dono logado, só
+     -- na própria loja (membro). O p_old_professional_id só é
+     -- honrado nesse caminho autenticado de alteração.
      if v_bk.status = 'cancelled' then v_event := 'cancelled'; end if;
+     if v_event = 'cancelled' and v_bk.status <> 'cancelled' then
+       raise exception 'evento_invalido'; end if;
+     if v_event = 'created'
+        and v_bk.status not in ('pending','confirmed') then
+       raise exception 'evento_invalido'; end if;
+     if v_event = 'updated'
+        and coalesce(auth.role(), 'postgres')
+            not in ('authenticated','service_role','postgres') then
+       raise exception 'evento_invalido'; end if;
+     if v_event in ('updated','cancelled')
+        and coalesce(auth.role(), 'postgres') = 'authenticated'
+        and not exists (select 1 from public.business_members m
+                         where m.business_id = v_bk.business_id
+                           and m.user_id = auth.uid()) then
+       raise exception 'sem_permissao'; end if;
      v_when := to_char(v_bk.starts_at at time zone 'America/Sao_Paulo',
                        'DD/MM/YYYY "às" HH24:MI');
+     v_dur := greatest(1, round(extract(epoch from
+       (v_bk.ends_at - v_bk.starts_at)) / 60)::int);
+     v_value := 'R$ ' || replace(to_char(
+       coalesce(v_bk.price_cents,0) / 100.0, 'FM999999990.00'), '.', ',');
+     v_details := 'Estabelecimento: ' || v_bk.biz_name
+       || E'\nCliente: ' || v_bk.client_name
+       || E'\nServiço: ' || v_bk.service_name
+       || E'\nProfissional: ' || v_bk.pro_name
+       || E'\nData: ' || to_char(v_bk.starts_at
+            at time zone 'America/Sao_Paulo', 'DD/MM/YYYY')
+       || E'\nHorário: ' || to_char(v_bk.starts_at
+            at time zone 'America/Sao_Paulo', 'HH24:MI')
+       || E'\nValor: ' || v_value
+       || E'\nDuração: ' || v_dur || ' minutos';
      v_owner_phone := regexp_replace(
        coalesce(v_bk.biz_whats, v_bk.biz_phone, ''), '\D', '', 'g');
      if length(v_owner_phone) in (10,11) then
@@ -8153,11 +8345,18 @@ function cloudWatchBookings(){
        coalesce(v_bk.client_phone,''), '\D', '', 'g');
      if length(v_client_phone) in (10,11) then
        v_client_phone := '55' || v_client_phone; end if;
+     v_pro_email := lower(trim(coalesce(v_bk.pro_email, '')));
+     if v_pro_email !~* '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' then
+       v_pro_email := null; end if;
+
      if v_event = 'cancelled' then
        update public.notifications
-          set status = 'cancelled'
+          set status = 'cancelled', updated_at = now()
         where booking_id = v_bk.id and status = 'queued'
-          and template like 'booking_reminder%';
+          and (template like 'booking_reminder%'
+               or template in (
+                 'booking_confirmed_professional_email',
+                 'booking_updated_professional_email'));
        insert into public.notifications
          (business_id, booking_id, channel, recipient, template,
           payload, scheduled_for, status)
@@ -8188,9 +8387,79 @@ function cloudWatchBookings(){
        do update set recipient = excluded.recipient,
                      payload = excluded.payload,
                      scheduled_for = excluded.scheduled_for,
-                     status = case when public.notifications.status = 'sent'
-                                   then 'sent' else 'queued' end;
+                     updated_at = now(),
+                     status = case
+                       when public.notifications.status in ('sent','sending')
+                       then public.notifications.status else 'queued' end;
        get diagnostics v_queued = row_count;
+       v_e_template := 'booking_cancelled_professional_email';
+       v_e_title := 'Agendamento cancelado';
+       v_e_subject := 'Agendamento cancelado — ' || v_bk.biz_name
+         || ' · ' || v_when;
+       v_e_msg := 'Olá, ' || v_bk.pro_name || '!' || E'\n\n'
+         || 'Um agendamento seu foi cancelado.' || E'\n\n' || v_details
+         || E'\n\nO horário voltou a ficar livre na sua agenda.';
+     elsif v_event = 'updated' then
+       insert into public.notifications
+         (business_id, booking_id, channel, recipient, template,
+          payload, scheduled_for, status)
+       values
+         (v_bk.business_id, v_bk.id, 'whatsapp', v_owner_phone,
+          'booking_updated_owner',
+          jsonb_build_object('audience','owner',
+            'title','Agendamento alterado',
+            'msg', v_bk.client_name || ' — ' || v_bk.service_name
+                   || ' com ' || v_bk.pro_name || ' ficou para '
+                   || v_when || '.',
+            'client_name', v_bk.client_name, 'service', v_bk.service_name,
+            'professional', v_bk.pro_name, 'business_name', v_bk.biz_name,
+            'starts_at', v_bk.starts_at),
+          now(), 'queued')
+       on conflict (booking_id, template) where booking_id is not null
+       do update set recipient = excluded.recipient,
+                     payload = excluded.payload,
+                     scheduled_for = excluded.scheduled_for,
+                     updated_at = now(),
+                     status = case
+                       when public.notifications.status = 'sending'
+                       then 'sending'
+                       when public.notifications.status = 'sent'
+                        and public.notifications.payload->>'starts_at'
+                            = excluded.payload->>'starts_at'
+                        and public.notifications.recipient
+                            = excluded.recipient
+                       then 'sent' else 'queued' end,
+                     sent_at = case
+                       when public.notifications.status = 'sent'
+                        and public.notifications.payload->>'starts_at'
+                            = excluded.payload->>'starts_at'
+                       then public.notifications.sent_at else null end;
+       get diagnostics v_queued = row_count;
+       -- lembrete de 1h acompanha o novo horário (só o ainda pendente)
+       update public.notifications
+          set scheduled_for = v_bk.starts_at - interval '1 hour',
+              updated_at = now(),
+              payload = payload || jsonb_build_object(
+                'starts_at', v_bk.starts_at,
+                'professional', v_bk.pro_name,
+                'service', v_bk.service_name,
+                'msg', case when template = 'booking_reminder_owner'
+                  then 'Lembrete: ' || v_bk.client_name
+                    || ' chega em 1 hora para ' || v_bk.service_name
+                    || ' (' || v_when || ').'
+                  else 'Lembrete: falta 1 hora para seu '
+                    || v_bk.service_name || ' em ' || v_bk.biz_name
+                    || ' (' || v_when || ') com ' || v_bk.pro_name
+                    || '. Te esperamos!' end)
+        where booking_id = v_bk.id and status = 'queued'
+          and template like 'booking_reminder%';
+       v_e_template := 'booking_updated_professional_email';
+       v_e_title := 'Agendamento alterado';
+       v_e_subject := 'Agendamento alterado — ' || v_bk.biz_name
+         || ' · ' || v_when;
+       v_e_msg := 'Olá, ' || v_bk.pro_name || '!' || E'\n\n'
+         || 'Um agendamento seu foi alterado. Confira os dados atuais:'
+         || E'\n\n' || v_details;
      else
        insert into public.notifications
          (business_id, booking_id, channel, recipient, template,
@@ -8242,20 +8511,120 @@ function cloudWatchBookings(){
        do update set recipient = excluded.recipient,
                      payload = excluded.payload,
                      scheduled_for = excluded.scheduled_for,
-                     status = case when public.notifications.status = 'sent'
-                                   then 'sent' else 'queued' end;
+                     updated_at = now(),
+                     status = case
+                       when public.notifications.status in ('sent','sending')
+                       then public.notifications.status else 'queued' end;
        get diagnostics v_queued = row_count;
+       v_e_template := 'booking_confirmed_professional_email';
+       v_e_title := 'Novo agendamento para você';
+       v_e_subject := 'Novo agendamento — ' || v_bk.biz_name
+         || ' · ' || v_when;
+       v_e_msg := 'Olá, ' || v_bk.pro_name || '!' || E'\n\n'
+         || 'Você tem um novo agendamento.' || E'\n\n' || v_details;
      end if;
+
+     -- e-mail só do profissional deste agendamento, se ele tiver
+     -- e-mail cadastrado (vazio = nenhuma linha, sem erro)
+     if v_pro_email is not null then
+       insert into public.notifications
+         (business_id, booking_id, channel, recipient, template,
+          payload, scheduled_for, status)
+       values
+         (v_bk.business_id, v_bk.id, 'email', v_pro_email, v_e_template,
+          jsonb_build_object('audience','professional',
+            'title', v_e_title, 'subject', v_e_subject, 'msg', v_e_msg,
+            'client_name', v_bk.client_name, 'service', v_bk.service_name,
+            'professional', v_bk.pro_name,
+            'professional_id', v_bk.professional_id,
+            'business_name', v_bk.biz_name,
+            'starts_at', v_bk.starts_at, 'ends_at', v_bk.ends_at,
+            'duration_minutes', v_dur,
+            'price_cents', v_bk.price_cents),
+          now(), 'queued')
+       on conflict (booking_id, template) where booking_id is not null
+       do update set recipient = excluded.recipient,
+                     payload = excluded.payload,
+                     scheduled_for = excluded.scheduled_for,
+                     updated_at = now(),
+                     status = case
+                       when public.notifications.status = 'sending'
+                       then 'sending'
+                       when public.notifications.status = 'sent'
+                        and public.notifications.recipient
+                            = excluded.recipient
+                        and public.notifications.payload->>'starts_at'
+                            = excluded.payload->>'starts_at'
+                       then 'sent' else 'queued' end,
+                     sent_at = case
+                       when public.notifications.status = 'sent'
+                        and public.notifications.payload->>'starts_at'
+                            = excluded.payload->>'starts_at'
+                       then public.notifications.sent_at else null end;
+       get diagnostics v_rows = row_count;
+       select status into v_email_status from public.notifications
+        where booking_id = v_bk.id and template = v_e_template;
+     end if;
+
+     -- trocou de profissional: quem saiu também é avisado no e-mail
+     -- dele (e só ele), sem misturar com o novo responsável
+     if v_event = 'updated' and p_old_professional_id is not null
+        and p_old_professional_id is distinct from v_bk.professional_id then
+       select name, lower(trim(coalesce(email,''))) as email
+         into v_old
+         from public.professionals
+        where id = p_old_professional_id
+          and business_id = v_bk.business_id;
+       if found and v_old.email ~* '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' then
+         insert into public.notifications
+           (business_id, booking_id, channel, recipient, template,
+            payload, scheduled_for, status)
+         values
+           (v_bk.business_id, v_bk.id, 'email', v_old.email,
+            'booking_reassigned_professional_email',
+            jsonb_build_object('audience','professional',
+              'title','Agendamento saiu da sua agenda',
+              'subject','Agendamento saiu da sua agenda — '
+                || v_bk.biz_name || ' · ' || v_when,
+              'msg', 'Olá, ' || v_old.name || '!' || E'\n\n'
+                || 'O agendamento abaixo foi passado para '
+                || v_bk.pro_name || ' e saiu da sua agenda.'
+                || E'\n\n' || v_details,
+              'client_name', v_bk.client_name,
+              'service', v_bk.service_name,
+              'professional', v_old.name,
+              'professional_id', p_old_professional_id,
+              'business_name', v_bk.biz_name,
+              'starts_at', v_bk.starts_at, 'ends_at', v_bk.ends_at,
+              'duration_minutes', v_dur,
+              'price_cents', v_bk.price_cents),
+            now(), 'queued')
+         on conflict (booking_id, template) where booking_id is not null
+         do update set recipient = excluded.recipient,
+                       payload = excluded.payload,
+                       scheduled_for = excluded.scheduled_for,
+                       updated_at = now(),
+                       status = case
+                         when public.notifications.status in ('sent','sending')
+                         then public.notifications.status
+                         else 'queued' end;
+       end if;
+     end if;
+
      return jsonb_build_object('booking_id', v_bk.id, 'event', v_event,
-                               'queued', v_queued);
+       'queued', v_queued, 'email_queued', v_rows,
+       'email_status', v_email_status);
    end;
    $$;
-   revoke all on function public.queue_booking_notifications(uuid,text) from public;
-   grant execute on function public.queue_booking_notifications(uuid,text)
+   revoke all on function
+     public.queue_booking_notifications(uuid,text,uuid) from public;
+   grant execute on function
+     public.queue_booking_notifications(uuid,text,uuid)
      to anon, authenticated;
 
-   -- gatilho: qualquer caminho que crie/cancele/reagende um
-   -- agendamento alimenta a fila, sem depender do frontend
+   -- gatilho: qualquer caminho que crie/cancele/altere um
+   -- agendamento alimenta a fila, sem depender do frontend e só
+   -- depois da linha gravada (after insert/update)
    create or replace function public.bookings_queue_notifications()
    returns trigger language plpgsql security definer
    set search_path = public as $$
@@ -8266,18 +8635,162 @@ function cloudWatchBookings(){
        end if;
      elsif new.status = 'cancelled' and old.status <> 'cancelled' then
        perform public.queue_booking_notifications(new.id, 'cancelled');
-     elsif new.starts_at <> old.starts_at
+     elsif (new.starts_at <> old.starts_at
+            or new.professional_id is distinct from old.professional_id
+            or new.service_id is distinct from old.service_id)
            and new.status in ('pending','confirmed') then
-       perform public.queue_booking_notifications(new.id, 'created');
+       perform public.queue_booking_notifications(
+         new.id, 'updated', old.professional_id);
      end if;
      return new;
    end;
    $$;
    drop trigger if exists bookings_queue_notifications_trg on public.bookings;
    create trigger bookings_queue_notifications_trg
-     after insert or update of status, starts_at on public.bookings
+     after insert or update of status, starts_at, professional_id,
+       service_id on public.bookings
      for each row execute function public.bookings_queue_notifications();
-   ================= fim do SQL da Etapa 6 ================= */
+
+   -- 4) reserva atômica da fila de e-mail para o disparador:
+   --    duas execuções ao mesmo tempo nunca pegam a mesma linha;
+   --    linha travada em 'sending' há +10 min volta para a fila
+   create or replace function public.claim_email_notifications(
+     p_limit int default 50)
+   returns setof public.notifications
+   language plpgsql security definer set search_path = public as $$
+   begin
+     return query
+     update public.notifications n
+        set status = 'sending', attempts = n.attempts + 1,
+            updated_at = now()
+      where n.id in (
+        select id from public.notifications
+         where channel = 'email'
+           and recipient is not null and recipient <> ''
+           and ((status = 'queued' and scheduled_for <= now())
+                or (status = 'sending'
+                    and updated_at < now() - interval '10 minutes'))
+         order by scheduled_for
+         for update skip locked
+         limit greatest(1, least(coalesce(p_limit, 50), 100)))
+     returning n.*;
+   end;
+   $$;
+   revoke all on function public.claim_email_notifications(int)
+     from public, anon, authenticated;
+   grant execute on function public.claim_email_notifications(int)
+     to service_role;
+   ================= fim do SQL =================
+
+   DISPARO REAL DO E-MAIL (conta do dono; nada disso entra no
+   index.html nem no Git público):
+   1) Criar conta no provedor (ex.: Resend), verificar o domínio
+      remetente (registros SPF/DKIM no DNS) e gerar a API key.
+   2) Guardar os segredos só no servidor:
+        supabase secrets set RESEND_API_KEY=re_... \
+          EMAIL_FROM="AgendaFácil <avisos@SEUDOMINIO.com.br>" \
+          NOTIFICATIONS_CRON_SECRET=um-segredo-longo-aleatorio
+      (SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem no
+      ambiente da função.)
+   3) Publicar a Edge Function abaixo como
+      supabase/functions/send-notification-emails/index.ts com
+        supabase functions deploy send-notification-emails \
+          --no-verify-jwt
+   4) Agendar a cada minuto (pg_cron + pg_net; trocar o segredo,
+      nunca commitar o valor real):
+        create extension if not exists pg_cron;
+        create extension if not exists pg_net;
+        select cron.schedule('send-notification-emails', '* * * * *',
+          $$ select net.http_post(
+            url := 'https://oesoniqpbpoamuuaqoey.supabase.co/functions/v1/send-notification-emails',
+            headers := jsonb_build_object(
+              'Content-Type', 'application/json',
+              'x-cron-secret', 'TROCAR_PELO_SEGREDO'),
+            body := '{}'::jsonb); $$);
+   5) Testar: cadastrar o e-mail numa profissional, agendar como
+      cliente e conferir na central do dono a linha passar de
+      "registrado na fila" para "enviado ✓" (status/sent_at/
+      provider_message_id gravados; erro grava last_error e tenta
+      de novo com espera crescente, máx. 3 tentativas). A chave de
+      idempotência por linha da fila evita e-mail duplicado se a
+      função cair depois de enviar e antes de gravar o status.
+
+   // ---- supabase/functions/send-notification-emails/index.ts ----
+   import { createClient } from "jsr:@supabase/supabase-js@2";
+   const supabase = createClient(
+     Deno.env.get("SUPABASE_URL")!,
+     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+   function esc(s: string) {
+     return s.replace(/[&<>"']/g, (c) => ({
+       "&": "&amp;", "<": "&lt;", ">": "&gt;",
+       '"': "&quot;", "'": "&#39;",
+     }[c]!));
+   }
+   Deno.serve(async (req) => {
+     if (req.headers.get("x-cron-secret")
+         !== Deno.env.get("NOTIFICATIONS_CRON_SECRET")) {
+       return new Response("unauthorized", { status: 401 });
+     }
+     const { data: rows, error } = await supabase
+       .rpc("claim_email_notifications", { p_limit: 50 });
+     if (error) {
+       return Response.json({ error: error.message }, { status: 500 });
+     }
+     let sent = 0, failed = 0, requeued = 0;
+     for (const n of rows ?? []) {
+       const p = n.payload ?? {};
+       const patch = async (fields: Record<string, unknown>) => {
+         await supabase.from("notifications")
+           .update({ ...fields, updated_at: new Date().toISOString() })
+           .eq("id", n.id);
+       };
+       if ((n.attempts ?? 1) > 3) {
+         await patch({ status: "failed", last_error: "max_attempts" });
+         failed++; continue;
+       }
+       try {
+         const res = await fetch("https://api.resend.com/emails", {
+           method: "POST",
+           headers: {
+             Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`,
+             "Content-Type": "application/json",
+             "Idempotency-Key": `agendafacil-notification-${n.id}`,
+           },
+           body: JSON.stringify({
+             from: Deno.env.get("EMAIL_FROM"),
+             to: [n.recipient],
+             subject: p.subject || p.title || "AgendaFácil",
+             text: p.msg || "",
+             html: `<div style="font-family:Arial,sans-serif;`
+               + `line-height:1.6"><h2>${esc(p.title || "AgendaFácil")}`
+               + `</h2><p>${esc(p.msg || "").replace(/\n/g, "<br>")}`
+               + `</p></div>`,
+           }),
+         });
+         const body = await res.json().catch(() => ({}));
+         if (!res.ok) {
+           throw new Error(`resend_${res.status}: `
+             + JSON.stringify(body).slice(0, 300));
+         }
+         await patch({ status: "sent",
+           sent_at: new Date().toISOString(),
+           provider_message_id: body.id ?? null, last_error: null });
+         sent++;
+       } catch (e) {
+         const msg = String((e as Error)?.message ?? e).slice(0, 500);
+         const final = (n.attempts ?? 1) >= 3;
+         await patch({ status: final ? "failed" : "queued",
+           last_error: msg,
+           scheduled_for: new Date(
+             Date.now() + Math.pow(n.attempts ?? 1, 2) * 60000,
+           ).toISOString() });
+         if (final) failed++; else requeued++;
+       }
+     }
+     return Response.json(
+       { claimed: rows?.length ?? 0, sent, failed, requeued });
+   });
+   // ---- fim da Edge Function ---- */
 var CLOUD_NOTIF={loaded:false,error:null,fetchAt:0};
 /* número brasileiro válido para wa.me: só dígitos com DDI 55.
    Aceita (83) 99999-9999, 83999999999 ou 5583999999999; qualquer
@@ -8312,22 +8825,46 @@ function waStoreButtonHTML(b){
    devolve pendingSql=true e a tela avisa com honestidade. */
 async function cloudQueueNotifications(cloudBookingId,event){
   if(!cloudBookingId)return {ok:false,pendingSql:false};
-  try{
-    var data=await cloudFetch("/rest/v1/rpc/queue_booking_notifications",
+  async function call(ev){
+    return cloudFetch("/rest/v1/rpc/queue_booking_notifications",
       {method:"POST",anon:!CLOUD.session,
-       body:{p_booking_id:cloudBookingId,p_event:event}});
-    return {ok:true,data:data};
+       body:{p_booking_id:cloudBookingId,p_event:ev}});
+  }
+  try{
+    var data=await call(event);
+    return {ok:true,data:data,
+      emailQueued:!!(data&&data.email_queued>0),
+      emailStatus:data?data.email_status||null:null,
+      emailKnown:!!(data&&data.email_queued!==undefined)};
   }catch(e){
     var pending=e.code==="PGRST202"||e.code==="42501"||e.status===404
-      ||/could not find the function|permission denied/i.test(String(e.message||""));
+      ||/could not find the function|permission denied|evento_invalido/i
+        .test(String(e.message||""));
+    /* função antiga no banco (sem o evento 'updated' nem a fila de
+       e-mail): registra pelo caminho antigo para o WhatsApp da loja
+       não ficar sem fila, e avisa que o e-mail aguarda o SQL novo */
+    if(event==="updated"&&pending){
+      try{
+        var retry=await call("created");
+        return {ok:true,data:retry,pendingSql:true,emailQueued:false,
+          emailKnown:false};
+      }catch(e2){e=e2}
+    }
     return {ok:false,pendingSql:pending,error:e};
   }
 }
 var CLOUD_NOTIF_KIND={booking_confirmed_owner:"new",
-  booking_reminder_owner:"reminder",booking_cancelled_owner:"cancel"};
+  booking_reminder_owner:"reminder",booking_cancelled_owner:"cancel",
+  booking_updated_owner:"update",
+  booking_confirmed_professional_email:"new",
+  booking_cancelled_professional_email:"cancel",
+  booking_updated_professional_email:"update",
+  booking_reassigned_professional_email:"update"};
 /* central do dono lê a fila real da própria loja (RLS de membro):
-   só os avisos do dono entram no sino; os do cliente ficam na fila
-   para o disparador. Conta nova = zero linhas = central zerada. */
+   entram os avisos do dono (WhatsApp da loja) e o status do e-mail
+   da profissional, para o dono acompanhar a fila; os avisos do
+   cliente ficam só na fila para o disparador. Conta nova = zero
+   linhas = central zerada. */
 async function cloudFetchMyNotifications(force){
   if(!CLOUD.user||!CLOUD.session)return false;
   if(!force&&Date.now()-CLOUD_NOTIF.fetchAt<15000)return CLOUD_NOTIF.loaded;
@@ -8351,7 +8888,7 @@ async function cloudFetchMyNotifications(force){
     if(!kind)return; /* aviso do cliente: fica na fila, não no sino do dono */
     var biz=mine.filter(function(b){return (b.cloudId||b.id)===r.business_id})[0];
     if(!biz)return;
-    cloudKeys[r.booking_id+"|"+kind]=true;
+    cloudKeys[r.booking_id+"|"+kind+"|"+(r.channel||"whatsapp")]=true;
     var p=r.payload||{};
     var n=byCloudId[r.id];
     if(!n){
@@ -8362,6 +8899,9 @@ async function cloudFetchMyNotifications(force){
     }
     n.title=p.title||"Aviso da loja";
     n.msg=p.msg||"";
+    n.channel=r.channel||"whatsapp";
+    n.recipient=r.recipient||null;
+    n.professional=p.professional||null;
     n.who=biz.name;
     n.at=new Date(r.created_at);
     n.seq=Math.floor(Date.parse(r.created_at)/1000);
@@ -8375,7 +8915,7 @@ async function cloudFetchMyNotifications(force){
     if(n.cloudNotifId||n.audience!=="owner")return true;
     var b=bizById(n.biz);
     if(!b||!b.cloud||b.ownerId!==CLOUD.user.id)return true;
-    return !cloudKeys[n.bookingId+"|"+n.kind];
+    return !cloudKeys[n.bookingId+"|"+n.kind+"|whatsapp"];
   });
   updateBell();
   if($("notif-bg").classList.contains("open"))renderNotifCenter();
@@ -8390,6 +8930,17 @@ function cloudMarkNotifRead(n){
 }
 function notifQueueLine(n){
   if(!n.cloudNotifId)return "";
+  if(n.channel==="email"){
+    var dest=n.recipient?" para "+n.recipient:"";
+    if(n.queueStatus==="sent")return "E-mail da profissional"+dest+": enviado ✓";
+    if(n.queueStatus==="sending")return "E-mail da profissional"+dest+": enviando…";
+    if(n.queueStatus==="failed")
+      return "E-mail da profissional"+dest+": falha no envio registrada na fila.";
+    if(n.queueStatus==="cancelled")
+      return "E-mail da profissional"+dest+": aviso cancelado antes do envio.";
+    return "E-mail da profissional"+dest+": registrado na fila — disparo "
+      +"automático em ativação (provedor de e-mail ainda não conectado).";
+  }
   if(n.queueStatus==="sent")return "WhatsApp: enviado ✓";
   if(n.queueStatus==="failed")return "WhatsApp: falha no envio registrada na fila.";
   if(n.queueStatus==="cancelled")return "WhatsApp: lembrete cancelado.";
@@ -9792,7 +10343,8 @@ var NOTIF_ICONS={
   "reminder":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>',
   "ready":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="5" cy="10" r="1.9"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="19" cy="10" r="1.9"/><path d="M12 11c3.2 0 5.8 2.4 5.8 5.1 0 2-1.6 3.4-3.7 3.4-1.3 0-2-.5-2.1-.5s-.8.5-2.1.5c-2.1 0-3.7-1.4-3.7-3.4C6.2 13.4 8.8 11 12 11z"/></svg>',
   "care":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>',
-  "cancel":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>'};
+  "cancel":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
+  "update":'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>'};
 function notifSection(audience,title,icon,emptyText){
   var list=state.notifications
     .filter(function(n){return n.audience===audience&&notifVisible(n)})
@@ -9834,7 +10386,7 @@ function openNotifs(){
     ?"Avisos do seu negócio, em tempo real":"Seus avisos de agendamento";
   $("notif-foot-text").textContent=state.mode==="owner"
     ?(CLOUD.session
-      ?"Avisos reais da sua loja, lidos do banco. Cada agendamento grava confirmação e lembrete de 1 hora antes na fila do WhatsApp; o disparo automático está em ativação — por enquanto o cliente também pode avisar pelo botão de WhatsApp da loja."
+      ?"Avisos reais da sua loja, lidos do banco. Cada agendamento grava confirmação e lembrete de 1 hora antes na fila do WhatsApp da loja e, se a profissional tiver e-mail cadastrado, o aviso dela na fila de e-mail. Os disparos automáticos estão em ativação — por enquanto o cliente também pode avisar pelo botão de WhatsApp da loja."
       :"Cada agendamento grava confirmação e lembrete de 1 hora antes na fila do WhatsApp da loja; o disparo automático está em ativação.")
     :"Sua confirmação fica aqui e o lembrete de 1 hora antes fica programado na fila do WhatsApp da loja; o disparo automático está em ativação — o botão de WhatsApp na confirmação fala direto com a loja.";
   renderNotifCenter();$("notif-bg").classList.add("open");
@@ -10417,6 +10969,10 @@ async function confirmBooking(){
       var queueRes=await cloudQueueNotifications(row.id,"created");
       realBooking.notifQueue=queueRes.ok?"queued"
         :(queueRes.pendingSql?"pending":"error");
+      /* e-mail da profissional: só afirma o que o banco devolveu */
+      realBooking.emailQueue=queueRes.emailStatus==="sent"?"sent"
+        :queueRes.emailQueued?"queued"
+        :(queueRes.emailKnown?"none":"pending");
       scheduleReminder(realBooking);
       renderSuccess(realBooking);
       showView("success");
@@ -10533,6 +11089,14 @@ function renderSuccess(bk){
          :'A fila de notificações do WhatsApp aguarda ativação no servidor; '
           +'toque no botão abaixo para enviar sua confirmação direto ao '
           +'WhatsApp da loja agora.')
+       +(bk.emailQueue==="sent"
+         ?' O aviso para o e-mail da profissional já foi enviado.'
+         :bk.emailQueue==="queued"
+         ?' O aviso para o e-mail da profissional também ficou registrado na fila '
+          +'(disparo automático de e-mail em ativação).'
+         :bk.emailQueue==="pending"
+           ?' A fila de e-mail da profissional aguarda ativação no servidor.'
+           :"")
        +'</p>'
       :waPreview(bk)+reminderNote(bk)
        +'<button class="btn btn-simulate" type="button" data-action="simulate-reminder" data-arg="'+bk.id+'">'
@@ -11829,8 +12393,12 @@ function salonModuleProfissionais(b,d){
         +(sharedNames.length?'<p style="margin-top:2px">Também faz (gerais da loja): '
           +esc(sharedNames.join(", "))+'</p>':"")
         +(b.cloud?'<p style="margin-top:6px"><span class="tagchip '+(p.cloudId?"green":"amber")+'">'
-          +(p.cloudId?"na nuvem ✓":"só neste aparelho")+'</span></p>':"")
-        +'<p style="margin-top:13px">🕐 '+esc(p.schedule||"Seg a Sáb")+'<br>📞 '+esc(p.phone||"")+'</p>'
+          +(p.cloudId?"na nuvem ✓":"só neste aparelho")+'</span>'
+          +(p.email&&p.emailCloudPending?' <span class="tagchip amber">e-mail aguardando SQL</span>':"")
+          +'</p>':"")
+        +'<p style="margin-top:13px">🕐 '+esc(p.schedule||"Seg a Sáb")+'<br>📞 '+esc(p.phone||"")
+        +'<br>E-mail de notificações: '+(p.email?esc(p.email):"não cadastrado (ela não recebe e-mail)")
+        +'</p>'
         +'<div class="big">'+money(revenue)+'</div><p>faturado · meta '+money(p.goal||6000)+' · comissão '+(p.commission||40)+'%</p>'
         +'<div class="rank-track" style="margin-top:9px"><i style="width:'+Math.min(100,revenue/(p.goal||6000)*100)+'%"></i></div>'
         +'<div class="row-actions" style="margin-top:14px"><button class="sbtn ghost small" type="button" data-action="salon-form-open" data-arg="professional:'+i+'">Editar</button>'+delBtn("salon","pro",i)
@@ -12249,6 +12817,15 @@ function salonFormHTML(b,d){
     if(p)slKeysFromText(p.spec||"").forEach(function(k){
       if(sugKeys.indexOf(k)===-1)sugKeys.push(k)});
     body=sfField("Nome",sfInput("sf-name",p?p.name:"","text","Nome completo"))
+      +sfField("E-mail para receber notificações (opcional)",
+        '<input id="sf-pro-email" type="email" inputmode="email" autocomplete="email" '
+        +'value="'+esc(p?p.email||"":"")+'" placeholder="Ex.: ana@email.com">'
+        +'<p class="sl-form-note">Só ela recebe, neste e-mail, os agendamentos marcados com ela '
+        +'(novo, cancelado ou alterado). Pode deixar vazio. O WhatsApp do salão continua '
+        +'sendo o canal principal da loja — não é WhatsApp dela. '
+        +'Estado real hoje: cada agendamento dela fica registrado na fila de notificações '
+        +'com este e-mail; o disparo automático de e-mail está em ativação (provedor ainda '
+        +'não conectado), então ninguém deve contar com o e-mail chegando sozinho por enquanto.</p>')
       +'<div class="cols">'+sfField("Especialidade (como aparece para a cliente)",sfInput("sf-spec",p?p.spec:"","text","Ex.: Manicure e Pedicure"))
       +sfField("Comissão (%)",sfInput("sf-commission",p?p.commission:40,"number"))+'</div>'
       +sfField("Atendimentos que ela faz",
@@ -12480,6 +13057,12 @@ function salonSaveForm(){
   }
   if(f.type==="professional"){
     if(sfVal("sf-name").length<2){toast("Informe o nome do profissional.");return}
+    var proEmail=proEmailNorm(sfVal("sf-pro-email"));
+    if(!proEmailValid(proEmail)){
+      toast("Confira o e-mail para receber notificações: parece inválido. Corrija ou deixe o campo vazio.");
+      var emailEl=$("sf-pro-email");if(emailEl)emailEl.focus();
+      return;
+    }
     var atende=Array.prototype.map.call(
       document.querySelectorAll(".sf-atende:checked"),function(el){return el.value});
     var sharedNames=Array.prototype.map.call(
@@ -12520,6 +13103,7 @@ function salonSaveForm(){
     var oldProName=p?p.name:null;
     if(!p){p={color:"#9333ea"};b.pros.push(p)}
     p.name=sfVal("sf-name");p.spec=sfVal("sf-spec")||"Profissional";
+    p.email=proEmail; /* vazio = sem notificação por e-mail para ela */
     p.atendimentos=atende;
     /* aplica a lista própria dela nos serviços da loja */
     psRows.forEach(function(r){
@@ -12566,8 +13150,11 @@ function salonSaveForm(){
         if(typeof gxSaveNow==="function")gxSaveNow();
         var deactivated=(results||[]).filter(function(r){
           return r==="deactivated"}).length;
-        toast("Gravado na nuvem: profissional e serviços dela vinculados à loja, "
+        toast(p.emailCloudPending
+          ?"Profissional e serviços gravados na nuvem. O e-mail de notificações ficou salvo neste aparelho: falta criar a coluna professionals.email no Supabase (SQL pendente) para ele gravar na nuvem e entrar na fila."
+          :"Gravado na nuvem: profissional e serviços dela vinculados à loja, "
           +"já valendo no site da cliente em qualquer aparelho."
+          +(p.email?" O e-mail de notificações dela também gravou; os agendamentos dela entram na fila de e-mail (disparo em ativação).":"")
           +(deactivated?" "+deactivated+" exclusão(ões) viraram desativação para preservar histórico.":""));
         if(state.mode==="owner"&&state.ownerBiz===b.id)renderOwner();
       }).catch(function(e){
