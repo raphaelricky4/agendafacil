@@ -224,7 +224,7 @@ input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;bo
 .owner .plan-card{margin-top:30px}
 
 /* ---------- modal ---------- */
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(10,10,25,.55);z-index:50;padding:20px;place-items:center}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(10,10,25,.55);z-index:150;padding:20px;place-items:center}
 .modal-bg.open{display:grid}
 .modal{background:var(--card);color:var(--ink);border-radius:22px;padding:26px;max-width:420px;width:100%;box-shadow:var(--shadow)}
 .modal h3{margin:0 0 8px;font-size:1.25rem}
@@ -3434,6 +3434,42 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
   background:#faf5ff;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;min-height:42px}
 .sl-check-grid input{width:18px;height:18px;accent-color:#c026d3;flex:none}
 .sl-form-note{font-size:.86rem;color:#6d6390;line-height:1.55;margin:8px 0 0}
+/* serviços próprios da profissional (cadastro livre no painel) */
+.sf-pro-svcs{border:2px solid #f3c6dd;background:linear-gradient(180deg,#fff7fb,#fff);
+  border-radius:18px;padding:16px;margin:4px 0 16px}
+.sf-pro-svcs h4{margin:0;font-size:1.05rem;color:#831843}
+.sf-pro-svcs .sf-ps-sub{font-size:.88rem;color:#8a5a74;line-height:1.55;margin:6px 0 12px}
+.sf-ps-row{border:1.5px solid #f0d7e6;background:#fff;border-radius:14px;padding:12px;margin-bottom:10px}
+.sf-ps-row.off{opacity:.62;background:#faf7fa}
+.sf-ps-grid{display:grid;grid-template-columns:1fr 104px 92px;gap:9px}
+.sf-ps-grid label{font-size:.78rem;color:#8a5a74;margin-bottom:4px}
+.sf-ps-grid input,.sf-ps-grid select{min-height:46px;padding:10px 11px}
+.sf-ps-cat{margin-top:9px}
+.sf-ps-cat label{font-size:.78rem;color:#8a5a74;margin-bottom:4px}
+.sf-ps-cat select{min-height:44px;padding:9px 11px}
+.sf-ps-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:11px}
+.sf-ps-status{font-size:.8rem;font-weight:800;color:#15803d;background:#dcfce7;
+  border-radius:999px;padding:5px 11px}
+.sf-ps-row.off .sf-ps-status{color:#9d174d;background:#fce7f3}
+.sf-ps-actions .spacer{flex:1}
+.sf-ps-empty{border:1.5px dashed #f0b8d2;border-radius:14px;padding:16px;text-align:center;
+  color:#8a5a74;font-size:.92rem;line-height:1.55;margin-bottom:10px;background:#fff}
+.sf-ps-add{width:100%;min-height:56px;border:0;border-radius:14px;cursor:pointer;
+  background:linear-gradient(135deg,#ec1c7c,#c2185b);color:#fff;font-weight:900;
+  font-size:1.02rem;letter-spacing:.04em;box-shadow:0 10px 24px rgba(216,27,116,.32)}
+.sf-ps-add:active{transform:translateY(1px)}
+.sf-ps-sug{margin-top:14px}
+.sf-ps-sug p{font-size:.84rem;font-weight:800;color:#831843;margin:0 0 8px}
+.sf-ps-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sf-ps-chip{border:1.5px solid #f3c6dd;background:#fff;color:#9d174d;border-radius:999px;
+  padding:9px 13px;font-weight:700;font-size:.86rem;cursor:pointer;min-height:42px}
+.sf-ps-chip small{color:#b07a94;font-weight:600}
+.sf-ps-shared{margin-top:2px}
+@media(max-width:560px){
+  .sf-ps-grid{grid-template-columns:1fr 1fr}
+  .sf-ps-grid .sf-ps-name{grid-column:1/-1}
+  .salon-form{padding:21px 16px}
+}
 
 </style>
 
@@ -5337,16 +5373,26 @@ function bbConfirm(){
    confirmBooking() — mesma trava anti-conflito e mesma gravação no
    Supabase das outras categorias.
 
-   VÍNCULO PROFISSIONAL × SERVIÇO: a tabela professional_services
-   ainda não existe no banco (conferido em 19/12/2026: PGRST205).
-   Enquanto não existe, o vínculo viaja nos campos que já existem,
-   sem inventar coluna: services.description guarda
-   "[atendimento:Cabelo] descrição" e professionals.specialty guarda
-   "Especialidade [atende:cabelo,manicure] [servicos:Nome A;Nome B]"
-   (os marcadores nunca são exibidos). Quando a tabela existir, a
-   leitura/gravação dela já está ligada abaixo e o marcador vira
-   apenas reserva. SQL exato para criar a tabela (rodar uma vez no
-   SQL Editor do Supabase):
+   SERVIÇOS PRÓPRIOS DE CADA PROFISSIONAL: no cadastro da
+   profissional o dono cria livremente os serviços dela (nome,
+   valor em R$, duração em minutos), sem lista fixa obrigatória.
+   Cada serviço dela é uma linha própria em services (mesmo
+   business_id da loja), vinculada a ela em professional_services
+   (tabela já criada no Supabase, com RLS) — assim duas
+   profissionais podem ter "Pé e mão" com preços diferentes.
+   A posse viaja no marcador "[profissional:<id>]" dentro de
+   services.description, junto do "[atendimento:Cabelo]"; o
+   vínculo exato também vai para professional_services e a lista
+   de nomes fica de reserva em professionals.specialty
+   ("Especialidade [atende:manicure] [servicos:Nome A;Nome B]").
+   Marcadores nunca são exibidos. Serviço desativado
+   (is_active=false) some para a cliente, mas continua no
+   cadastro da profissional para reativar; excluir só apaga a
+   linha quando não há agendamento com ele — com histórico,
+   desativa e preserva. O preço do agendamento já feito fica
+   gravado no próprio agendamento (price_cents), então editar
+   preço/duração só vale para agendamentos novos.
+   SQL que criou a tabela do vínculo (já rodado no Supabase):
 
    create table if not exists public.professional_services (
      professional_id uuid not null references public.professionals(id) on delete cascade,
@@ -5499,12 +5545,34 @@ function slProHasExact(p){
   return (Array.isArray(p.serviceIds)&&p.serviceIds.length>0)
     ||slProExactNames(p).length>0;
 }
-function slProCanDo(p,sv){
+/* posse do serviço: próprio de uma profissional (preço/duração
+   dela) ou geral da loja (sem dona) */
+function slSvcIsOwned(sv){return !!(sv&&(sv.ownerProId||sv.ownerProName))}
+function slSvcOwnerIs(sv,p){
+  if(!slSvcIsOwned(sv)||!p)return false;
+  if(sv.ownerProId&&p.cloudId)return String(sv.ownerProId)===String(p.cloudId);
+  if(sv.ownerProName)return norm(sv.ownerProName)===norm(p.name);
+  return false;
+}
+function slOwnServices(b,p,onlyActive){
+  return (b.services||[]).filter(function(sv){
+    return slSvcOwnerIs(sv,p)&&(!onlyActive||sv.isActive!==false)});
+}
+function slProCanDo(p,sv,b){
+  /* serviço próprio: só a dona dele aparece para a cliente */
+  if(slSvcIsOwned(sv))return slSvcOwnerIs(sv,p);
+  var ownNames=b?slOwnServices(b,p,true).map(function(x){return norm(x.name)}):[];
   if(slProHasExact(p)){
     if(sv.cloudId&&Array.isArray(p.serviceIds)
        &&p.serviceIds.map(String).indexOf(String(sv.cloudId))>-1)return true;
+    /* nome igual ao de um serviço próprio dela: vale o dela, com
+       o preço dela — o geral de mesmo nome não duplica na tela */
+    if(ownNames.indexOf(norm(sv.name))>-1)return false;
     return slProExactNames(p).indexOf(sv.name)>-1;
   }
+  /* ela já tem serviços próprios: a cliente vê só os dela, sem
+     cair para a tabela geral da loja */
+  if(ownNames.length)return false;
   var keys=slProKeys(p);
   if(!keys.length)return true; /* sem especialidade cadastrada: não esconde a profissional */
   return slServiceKeys(sv).some(function(k){return keys.indexOf(k)>-1});
@@ -5523,8 +5591,16 @@ function slAtendimentos(b){
       return slServiceKeys(x.sv).indexOf(att.key)>-1});
     if(!svcs.length)return;
     var pros=slActivePros(b).filter(function(p){
-      return svcs.some(function(x){return slProCanDo(p,x.sv)})});
-    present.push({att:att,services:svcs,pros:pros});
+      return svcs.some(function(x){return slProCanDo(p,x.sv,b)})});
+    /* só conta serviço que alguma profissional ativa realmente faz
+       (serviço próprio de profissional desativada não infla o card) */
+    var visible=svcs.filter(function(x){
+      return pros.some(function(p){return slProCanDo(p,x.sv,b)})});
+    if(!visible.length)return;
+    var distinct={};
+    visible.forEach(function(x){distinct[norm(x.sv.name)]=true});
+    present.push({att:att,services:visible,pros:pros,
+      count:Object.keys(distinct).length});
   });
   return present;
 }
@@ -5532,12 +5608,12 @@ function slProsFor(b,attKey){
   var svcs=slActiveServices(b).filter(function(x){
     return slServiceKeys(x.sv).indexOf(attKey)>-1});
   return slActivePros(b).filter(function(p){
-    return svcs.some(function(x){return slProCanDo(p,x.sv)})});
+    return svcs.some(function(x){return slProCanDo(p,x.sv,b)})});
 }
 function slServicesFor(b,attKey,proName){
   var p=slActivePros(b).filter(function(x){return x.name===proName})[0];
   return slActiveServices(b).filter(function(x){
-    return slServiceKeys(x.sv).indexOf(attKey)>-1&&(!p||slProCanDo(p,x.sv))});
+    return slServiceKeys(x.sv).indexOf(attKey)>-1&&(!p||slProCanDo(p,x.sv,b))});
 }
 function slServiceImg(sv){
   if(sv.photo)return sv.photo;
@@ -5548,13 +5624,18 @@ function slServiceImg(sv){
 function slEncodeServiceDesc(sv){
   var label=slAtt(slServiceKeys(sv)[0]).label;
   var desc=String(sv.desc||"").trim();
-  return "[atendimento:"+label+"]"+(desc?" "+desc:"");
+  return "[atendimento:"+label+"]"
+    +(sv.ownerProId?" [profissional:"+sv.ownerProId+"]":"")
+    +(desc?" "+desc:"");
 }
 function slParseServiceDesc(raw){
   var text=String(raw||"");
+  var cat=null,ownerProId=null;
   var m=text.match(/^\[atendimento:([^\]]+)\]\s*/);
-  if(!m)return {cat:null,desc:text||null};
-  return {cat:m[1],desc:text.slice(m[0].length)||null};
+  if(m){cat=m[1];text=text.slice(m[0].length)}
+  var m2=text.match(/^\[profissional:([^\]]+)\]\s*/);
+  if(m2){ownerProId=m2[1].trim();text=text.slice(m2[0].length)}
+  return {cat:cat,ownerProId:ownerProId,desc:text||null};
 }
 function slEncodeSpecialty(p){
   var spec=String(p.spec||"Profissional").trim();
@@ -5585,8 +5666,15 @@ function slApplyServiceRow(sv,row){
   sv.name=row.name;sv.price=(row.price_cents||0)/100;
   sv.dur=row.duration_minutes||30;sv.durLabel=durLabel(sv.dur);
   sv.cloudId=row.id;
+  sv.isActive=row.is_active!==false;
   if(parsed.cat)sv.cat=parsed.cat;
   if(parsed.desc!==null)sv.desc=parsed.desc;
+  if(parsed.ownerProId)sv.ownerProId=parsed.ownerProId;
+  else if(sv.cloudId===row.id&&row.description!==undefined
+          &&String(row.description||"").indexOf("[profissional:")===-1){
+    /* linha do banco sem dona: é serviço geral da loja */
+    delete sv.ownerProId;delete sv.ownerProName;
+  }
   return sv;
 }
 function slApplyProRow(p,row,catDef,idx){
@@ -5606,16 +5694,24 @@ function slApplyProRow(p,row,catDef,idx){
    para ser enviado na sincronização. */
 function slReconcileCatalog(biz,serviceRows,proRows){
   var catDef=CATEGORIES.salao;
-  var activeSvcs=(serviceRows||[]).filter(function(r){return r.is_active!==false});
+  /* serviço próprio desativado continua no cadastro da
+     profissional (para reativar); geral desativado foi excluído
+     pelo dono e sai. Quem manda é o banco. */
+  var keptSvcs=(serviceRows||[]).filter(function(r){
+    return r.is_active!==false||!!slParseServiceDesc(r.description).ownerProId});
   var activePros=(proRows||[]).filter(function(r){return r.is_active!==false});
   var svcIds={},proIds={};
-  activeSvcs.forEach(function(r){svcIds[r.id]=true});
+  keptSvcs.forEach(function(r){svcIds[r.id]=true});
   activePros.forEach(function(r){proIds[r.id]=true});
   biz.services=(biz.services||[]).filter(function(sv){
     return !sv.cloudId||svcIds[sv.cloudId]});
-  activeSvcs.forEach(function(row){
+  keptSvcs.forEach(function(row){
+    var rowOwner=slParseServiceDesc(row.description).ownerProId;
     var hit=biz.services.filter(function(sv){return sv.cloudId===row.id})[0]
-      ||biz.services.filter(function(sv){return !sv.cloudId&&sv.name===row.name})[0];
+      ||biz.services.filter(function(sv){
+        return !sv.cloudId&&sv.name===row.name
+          &&((!rowOwner&&!slSvcIsOwned(sv))
+             ||(rowOwner&&String(sv.ownerProId||"")===String(rowOwner)))})[0];
     if(!hit){hit={};biz.services.push(hit)}
     slApplyServiceRow(hit,row);
   });
@@ -5627,6 +5723,12 @@ function slReconcileCatalog(biz,serviceRows,proRows){
     if(!hit){hit={color:catDef.colors[i%catDef.colors.length]};biz.pros.push(hit)}
     if(!hit.color)hit.color=catDef.colors[i%catDef.colors.length];
     slApplyProRow(hit,row,catDef,i);
+  });
+  (biz.services||[]).forEach(function(sv){
+    if(!sv.ownerProId)return;
+    var owner=(biz.pros||[]).filter(function(pr){
+      return pr.cloudId&&String(pr.cloudId)===String(sv.ownerProId)})[0];
+    if(owner)sv.ownerProName=owner.name;
   });
 }
 /* horário de funcionamento do salão (dono edita nas configurações;
@@ -5665,7 +5767,7 @@ async function cloudSyncSalonService(b,sv){
     var body={business_id:b.cloudId||b.id,name:sv.name,
       description:slEncodeServiceDesc(sv),
       price_cents:Math.round((sv.price||0)*100),
-      duration_minutes:sv.dur||30,is_active:true};
+      duration_minutes:sv.dur||30,is_active:sv.isActive!==false};
     if(sv.cloudId){
       await cloudFetch("/rest/v1/services?id=eq."+sv.cloudId,
         {method:"PATCH",prefer:"return=representation",body:body});
@@ -5680,13 +5782,23 @@ async function cloudSyncSalonService(b,sv){
   return sv._syncP;
 }
 async function cloudSyncSalonProLinks(b,p){
-  /* vínculo exato na tabela, quando ela existir; sem ela, o marcador
-     em specialty já carrega a lista e nada quebra */
+  /* vínculo exato em professional_services: serviços próprios dela
+     + gerais marcados para ela. Serviço próprio de OUTRA
+     profissional nunca entra, mesmo com o mesmo nome. */
   if(!p.cloudId)return;
-  var ids=(p.serviceIds||[]).slice();
+  var byId={};
+  (b.services||[]).forEach(function(sv){if(sv.cloudId)byId[String(sv.cloudId)]=sv});
+  var ids=(p.serviceIds||[]).map(String).filter(function(id){
+    var sv=byId[id];
+    return sv&&(!slSvcIsOwned(sv)||slSvcOwnerIs(sv,p))&&sv.isActive!==false;
+  });
+  slOwnServices(b,p,true).forEach(function(sv){
+    if(sv.cloudId&&ids.indexOf(String(sv.cloudId))===-1)ids.push(String(sv.cloudId));
+  });
   slProExactNames(p).forEach(function(name){
-    var sv=(b.services||[]).filter(function(x){return x.name===name&&x.cloudId})[0];
-    if(sv&&ids.indexOf(sv.cloudId)===-1)ids.push(sv.cloudId);
+    var sv=(b.services||[]).filter(function(x){
+      return x.name===name&&x.cloudId&&!slSvcIsOwned(x)})[0];
+    if(sv&&ids.indexOf(String(sv.cloudId))===-1)ids.push(String(sv.cloudId));
   });
   try{
     await cloudFetch("/rest/v1/professional_services?professional_id=eq."+p.cloudId,
@@ -5698,9 +5810,9 @@ async function cloudSyncSalonProLinks(b,p){
            return {professional_id:p.cloudId,service_id:sid}})});
     }
     p.serviceIds=ids;
-  }catch(e){/* tabela ainda não criada: segue pelo marcador */}
+  }catch(e){/* sem permissão/tabela: marcador em specialty segura a lista */}
 }
-async function cloudSyncSalonPro(b,p){
+async function cloudSyncSalonPro(b,p,opts){
   if(!slCloudReady(b))return false;
   var run=async function(){
     var body={business_id:b.cloudId||b.id,name:p.name,
@@ -5713,11 +5825,50 @@ async function cloudSyncSalonPro(b,p){
         {method:"POST",prefer:"return=representation",body:body});
       if(created&&created[0])p.cloudId=created[0].id;
     }
-    await cloudSyncSalonProLinks(b,p);
+    if(!(opts&&opts.skipLinks))await cloudSyncSalonProLinks(b,p);
     return true;
   };
   p._syncP=(p._syncP||Promise.resolve()).then(run,run);
   return p._syncP;
+}
+/* exclusão de verdade do serviço (só sem histórico): apaga a linha
+   e o vínculo cai junto. Se o banco recusar (permissão ou
+   agendamento ligado), desativa — histórico nunca é apagado. */
+async function cloudDeleteSalonService(b,cloudId){
+  if(!slCloudReady(b)||!cloudId)return "local";
+  try{
+    await cloudFetch("/rest/v1/services?id=eq."+cloudId,
+      {method:"DELETE",prefer:"return=minimal"});
+    return "deleted";
+  }catch(e){
+    await cloudFetch("/rest/v1/services?id=eq."+cloudId,
+      {method:"PATCH",prefer:"return=representation",body:{is_active:false}});
+    return "deactivated";
+  }
+}
+/* grava a profissional inteira na nuvem, na ordem certa:
+   profissional (para ter o id) → serviços próprios dela (com a
+   dona no marcador) → exclusões → vínculos professional_services */
+async function cloudSyncSalonProFull(b,p,deletedCloudIds){
+  if(!slCloudReady(b))return false;
+  await cloudSyncSalonPro(b,p,{skipLinks:true});
+  var own=slOwnServices(b,p,false);
+  for(var i=0;i<own.length;i++){
+    if(p.cloudId)own[i].ownerProId=p.cloudId;
+    own[i].ownerProName=p.name;
+    await cloudSyncSalonService(b,own[i]);
+  }
+  var results=[];
+  var dels=deletedCloudIds||[];
+  for(var j=0;j<dels.length;j++)
+    results.push(await cloudDeleteSalonService(b,dels[j]));
+  p.serviceIds=own.filter(function(sv){
+      return sv.cloudId&&sv.isActive!==false})
+    .map(function(sv){return String(sv.cloudId)})
+    .concat((p._sharedIds||[]).map(String));
+  delete p._sharedIds;
+  await cloudSyncSalonProLinks(b,p);
+  return results;
 }
 async function cloudDeactivateSalon(b,kind,cloudId){
   if(!slCloudReady(b)||!cloudId)return false;
@@ -5741,8 +5892,18 @@ async function cloudSyncSalonCatalog(b){
   if(!pendingSvcs.length&&!pendingPros.length)return;
   b._catalogSyncing=true;
   try{
+    for(var j=0;j<pendingPros.length;j++)
+      await cloudSyncSalonPro(b,pendingPros[j],{skipLinks:true});
+    (b.services||[]).forEach(function(sv){
+      if(sv.ownerProName&&!sv.ownerProId){
+        var owner=(b.pros||[]).filter(function(pr){
+          return norm(pr.name)===norm(sv.ownerProName)&&pr.cloudId})[0];
+        if(owner)sv.ownerProId=owner.cloudId;
+      }
+    });
     for(var i=0;i<pendingSvcs.length;i++)await cloudSyncSalonService(b,pendingSvcs[i]);
-    for(var j=0;j<pendingPros.length;j++)await cloudSyncSalonPro(b,pendingPros[j]);
+    for(var k=0;k<(b.pros||[]).length;k++)
+      if(b.pros[k].cloudId)await cloudSyncSalonProLinks(b,b.pros[k]);
     if(typeof gxSaveNow==="function")gxSaveNow();
     toast("Catálogo do salão sincronizado com a nuvem: serviços e profissionais já aparecem no site da cliente.");
     if(state.mode==="owner"&&state.ownerBiz===b.id
@@ -5965,7 +6126,7 @@ function renderSalonBooking(){
             +'<span class="sl-att-label"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" '
             +'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
             +'aria-hidden="true">'+item.att.icon+'</svg>'+esc(item.att.label)
-            +'<span class="sl-att-count">'+item.services.length+' serviço(s)</span></span></button>';
+            +'<span class="sl-att-count">'+(item.count||item.services.length)+' serviço(s)</span></span></button>';
         }).join("")+'</div>';
     }
   }else if(step===1){
@@ -11621,11 +11782,18 @@ function salonModuleServicos(b,d){
   var q=norm(state.salon.q);
   var list=b.services.map(function(s,i){return {s:s,i:i}}).filter(function(x){return !q||norm(x.s.name).indexOf(q)>-1});
   return salonToolbar(b,"Buscar serviço…","Novo serviço","service")
-    +'<p class="salon-note" style="text-align:left;margin-bottom:14px">Estes serviços aparecem no site do salão, no atendimento deles, onde a cliente agenda sozinha.'
+    +'<p class="salon-note" style="text-align:left;margin-bottom:14px">Estes serviços aparecem no site do salão, no atendimento deles, onde a cliente agenda sozinha. '
+    +'Serviço com selo <b>de uma profissional</b> é da lista própria dela (preço e duração dela) e só aparece quando a cliente escolhe ela — cadastre e ajuste esses no cadastro da profissional.'
     +(b.cloud?' Serviço com selo <b>na nuvem</b> já está valendo para qualquer aparelho.':"")+'</p>'
     +'<div class="salon-cards">'+list.map(function(x){
-      var count=salonActive(salonBookings(b.id)).filter(function(bk){return bk.service===x.s.name}).length;
+      var count=salonActive(salonBookings(b.id)).filter(function(bk){
+        return bk.service===x.s.name
+          &&(!x.s.ownerProName||bk.pro===x.s.ownerProName)}).length;
       return '<article class="mini-card"><span class="tagchip">'+esc(slServiceCatLabel(x.s))+'</span>'
+        +(slSvcIsOwned(x.s)?'<span class="tagchip" style="margin-left:6px;background:#fce7f3;color:#9d174d">de '
+          +esc(x.s.ownerProName||"uma profissional")+'</span>'
+          :'<span class="tagchip" style="margin-left:6px">geral da loja</span>')
+        +(x.s.isActive===false?'<span class="tagchip rose" style="margin-left:6px">desativado — cliente não vê</span>':"")
         +(b.cloud?'<span class="tagchip '+(x.s.cloudId?"green":"amber")+'" style="margin-left:6px">'
           +(x.s.cloudId?"na nuvem ✓":"só neste aparelho")+'</span>':"")
         +'<h4 style="margin-top:8px">'+esc(x.s.name)+'</h4>'
@@ -11636,20 +11804,30 @@ function salonModuleServicos(b,d){
 }
 function salonModuleProfissionais(b,d){
   return salonToolbar(b,"Buscar profissional…","Novo profissional","professional")
-    +'<p class="salon-note" style="text-align:left;margin-bottom:14px">A cliente só vê a profissional nos atendimentos e serviços marcados no cadastro dela.'
+    +'<p class="salon-note" style="text-align:left;margin-bottom:14px">Cada profissional tem a própria lista de serviços, com os preços dela: toque em <b>Editar</b> e use <b>+ ADICIONAR SERVIÇO</b>. '
+    +'A cliente escolhe o atendimento, escolhe a profissional e vê só os serviços dela.'
     +(b.cloud?' Profissional com selo <b>na nuvem</b> já aparece no site em qualquer aparelho.':"")+'</p>'
     +'<div class="salon-cards">'+b.pros.map(function(p,i){
       var mine=salonActive(salonBookings(b.id)).filter(function(x){return x.pro===p.name});
       var revenue=mine.filter(function(x){return salonStatus(x)==="Finalizado"}).reduce(function(s,x){return s+x.price},0);
       var chips=slProKeys(p).map(function(k){
         return '<span class="tagchip" style="margin:0 4px 4px 0">'+esc(slAtt(k).label)+'</span>'}).join("");
-      var exact=slProExactNames(p);
+      var own=slOwnServices(b,p,false);
+      var ownActive=own.filter(function(sv){return sv.isActive!==false});
+      var sharedNames=slProExactNames(p).filter(function(n){
+        return !own.some(function(sv){return norm(sv.name)===norm(n)})});
       return '<article class="mini-card"><div class="client-head">'
         +(p.photo?'<span class="ava ava-photo"><img src="'+safeImgSrc(p.photo)+'" alt="Foto de '+esc(p.name)+'"></span>'
           :avaHTML(p.name,"background:"+proPalette(b,p.name).ava))
         +'<div><h4>'+esc(p.name)+'</h4><p>'+esc(p.spec)+'</p></div></div>'
         +(chips?'<p style="margin-top:10px">'+chips+'</p>':"")
-        +(exact.length?'<p style="margin-top:4px">Serviços dela: '+esc(exact.join(", "))+'</p>':"")
+        +(ownActive.length?'<p style="margin-top:4px">Serviços dela: '
+          +esc(ownActive.map(function(sv){return sv.name+" "+money(sv.price)}).join(" · "))+'</p>'
+          :'<p style="margin-top:4px">Sem serviços próprios ainda — Editar → + ADICIONAR SERVIÇO.</p>')
+        +(own.length>ownActive.length?'<p style="margin-top:2px">'+(own.length-ownActive.length)
+          +' serviço(s) desativado(s) no cadastro dela.</p>':"")
+        +(sharedNames.length?'<p style="margin-top:2px">Também faz (gerais da loja): '
+          +esc(sharedNames.join(", "))+'</p>':"")
         +(b.cloud?'<p style="margin-top:6px"><span class="tagchip '+(p.cloudId?"green":"amber")+'">'
           +(p.cloudId?"na nuvem ✓":"só neste aparelho")+'</span></p>':"")
         +'<p style="margin-top:13px">🕐 '+esc(p.schedule||"Seg a Sáb")+'<br>📞 '+esc(p.phone||"")+'</p>'
@@ -11847,6 +12025,156 @@ function sfSelect(id,options,value){
     return '<option value="'+esc(v)+'"'+(String(v)===String(value)?" selected":"")+'>'+esc(l)+'</option>';
   }).join("")+'</select>';
 }
+
+/* ---------- serviços próprios da profissional (editor livre) ----------
+   Cada linha é um serviço só dela: nome, valor em R$ e duração em
+   minutos digitados livremente. Sugestões são só atalho opcional
+   para preencher a linha — o dono ajusta tudo antes de salvar. */
+var SF_PS_DELETED=[];
+var SF_PS_SEQ=0;
+var SF_PS_SUGGESTIONS={
+  manicure:[["Pé e mão simples",60,90],["Banho de gel",80,90],
+    ["Alongamento de unhas",150,120],["Esmaltação em gel",65,60],
+    ["Manutenção",90,90],["Pedicure simples",35,40]],
+  pedicure:[["Pedicure simples",35,40],["Spa dos pés",70,60],
+    ["Pé e mão simples",60,90]],
+  cabelo:[["Corte feminino",70,60],["Escova",60,45],["Hidratação",90,60],
+    ["Coloração",180,120],["Mechas",320,180],["Progressiva",250,150]],
+  sobrancelha:[["Design de sobrancelha",40,30],["Design com henna",55,40],
+    ["Brow lamination",120,60]],
+  cilios:[["Extensão fio a fio",150,120],["Volume brasileiro",180,120],
+    ["Manutenção de cílios",90,60],["Lifting de cílios",110,60]],
+  estetica:[["Limpeza de pele",130,60],["Peeling",160,60],
+    ["Massagem relaxante",120,60],["Maquiagem",150,60]]
+};
+function sfProSvcHistory(b,proName,svcName){
+  return state.bookings.some(function(bk){
+    return bk.biz===b.id&&bk.pro===proName&&bk.service===svcName&&!bk.isBlock
+      &&!/^Bloqueio\s—/.test(bk.client||"")});
+}
+function sfProSvcRowHTML(r){
+  var uid=r.uid||("ps"+(++SF_PS_SEQ)+"-"+Date.now());
+  var priceVal=(r.price||r.price===0)
+    ?Number(r.price).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
+  return '<div class="sf-ps-row'+(r.active===false?" off":"")+'" data-uid="'+esc(uid)+'"'
+    +' data-local="'+esc(r.localId||"")+'" data-cloud="'+esc(r.cloudId||"")+'"'
+    +' data-active="'+(r.active===false?"0":"1")+'" data-history="'+(r.hasHistory?"1":"0")+'">'
+    +'<div class="sf-ps-grid">'
+    +'<div class="sf-ps-name"><label>Nome do serviço</label>'
+    +'<input class="ps-name" type="text" value="'+esc(r.name||"")+'" placeholder="Ex.: Pé e mão simples"></div>'
+    +'<div><label>Valor (R$)</label>'
+    +'<input class="ps-price" type="text" inputmode="decimal" value="'+esc(priceVal)+'" placeholder="0,00"></div>'
+    +'<div><label>Duração (min)</label>'
+    +'<input class="ps-dur" type="number" min="5" step="5" value="'+esc(r.dur||60)+'"></div>'
+    +'</div>'
+    +'<div class="sf-ps-cat"><label>Atendimento (onde a cliente encontra)</label>'
+    +'<select class="ps-cat">'+SL_ATENDIMENTOS.map(function(a){
+        return '<option value="'+a.key+'"'+(a.key===r.catKey?" selected":"")+'>'
+          +esc(a.label)+'</option>'}).join("")+'</select></div>'
+    +'<div class="sf-ps-actions"><span class="sf-ps-status">'
+    +(r.active===false?"Desativado — cliente não vê":"Ativo no site")+'</span>'
+    +'<span class="spacer"></span>'
+    +'<button class="sbtn ghost small" type="button" data-action="salon-ps-toggle" data-arg="'
+    +esc(uid)+'">'+(r.active===false?"Reativar":"Desativar")+'</button>'
+    +'<button class="sbtn danger small" type="button" data-action="salon-ps-del" data-arg="'
+    +esc(uid)+'">Excluir</button></div></div>';
+}
+function sfProSvcSuggestionsHTML(keys){
+  var use=(keys&&keys.length?keys:["manicure"]).filter(function(k){
+    return SF_PS_SUGGESTIONS[k]});
+  if(!use.length)use=["manicure"];
+  return '<p>Sugestões rápidas (opcional — toque para adicionar e ajuste nome, preço e duração):</p>'
+    +use.map(function(k){
+      return '<div class="sf-ps-chips" style="margin-bottom:8px">'
+        +SF_PS_SUGGESTIONS[k].map(function(sg){
+          return '<button class="sf-ps-chip" type="button" data-action="salon-ps-suggest" data-arg="'
+            +esc(k+"|"+sg[0]+"|"+sg[1]+"|"+sg[2])+'">'+esc(sg[0])
+            +' <small>'+money(sg[1])+' · '+sg[2]+' min</small></button>';
+        }).join("")+'</div>';
+    }).join("");
+}
+function sfRefreshProSvcSuggestions(){
+  var box=$("sf-ps-sug");if(!box)return;
+  var keys=Array.prototype.map.call(
+    document.querySelectorAll(".sf-atende:checked"),function(el){return el.value});
+  var specEl=$("sf-spec");
+  if(specEl)slKeysFromText(specEl.value).forEach(function(k){
+    if(keys.indexOf(k)===-1)keys.push(k)});
+  box.innerHTML=sfProSvcSuggestionsHTML(keys);
+}
+function sfProSvcRowsEl(){return document.querySelectorAll("#sf-ps-rows .sf-ps-row")}
+function sfAddProSvcRow(data){
+  var wrap=$("sf-ps-rows");if(!wrap)return;
+  var empty=$("sf-ps-empty");if(empty)empty.style.display="none";
+  wrap.insertAdjacentHTML("beforeend",sfProSvcRowHTML(data||{}));
+  var rows=sfProSvcRowsEl(),last=rows[rows.length-1];
+  if(last){
+    last.scrollIntoView({behavior:"smooth",block:"center"});
+    var nameEl=last.querySelector(".ps-name");
+    if(nameEl&&!(data&&data.name))nameEl.focus();
+  }
+}
+function sfProSvcRowByUid(uid){
+  var rows=sfProSvcRowsEl();
+  for(var i=0;i<rows.length;i++)
+    if(rows[i].getAttribute("data-uid")===uid)return rows[i];
+  return null;
+}
+function sfToggleProSvcRow(uid){
+  var row=sfProSvcRowByUid(uid);if(!row)return;
+  var nowOff=row.getAttribute("data-active")!=="0";
+  row.setAttribute("data-active",nowOff?"0":"1");
+  row.classList.toggle("off",nowOff);
+  row.querySelector(".sf-ps-status").textContent=
+    nowOff?"Desativado — cliente não vê":"Ativo no site";
+  row.querySelector('[data-action="salon-ps-toggle"]').textContent=
+    nowOff?"Reativar":"Desativar";
+  toast(nowOff?"Serviço marcado para desativar. Toque em Salvar para gravar."
+              :"Serviço marcado para reativar. Toque em Salvar para gravar.");
+}
+function sfDeleteProSvcRow(uid){
+  var row=sfProSvcRowByUid(uid);if(!row)return;
+  var name=row.querySelector(".ps-name").value.trim()||"este serviço";
+  if(row.getAttribute("data-history")==="1"){
+    openModal("Este serviço tem agendamentos",
+      "\""+name+"\" já foi agendado, então não pode ser apagado sem perder o histórico. "
+      +"Desative: ele some para a cliente, os agendamentos antigos ficam preservados "
+      +"com o valor da época, e você pode reativar quando quiser.",
+      "Desativar serviço",
+      function(){
+        if(row.getAttribute("data-active")!=="0")sfToggleProSvcRow(uid);
+      });
+    return;
+  }
+  openModal("Excluir serviço da profissional?",
+    "\""+name+"\" será removido da lista dela ao tocar em Salvar"
+    +(row.getAttribute("data-cloud")?" e apagado do banco":"")
+    +". Sem agendamentos ligados, nada do histórico é afetado.",
+    "Sim, excluir",
+    function(){
+      var cloudId=row.getAttribute("data-cloud");
+      if(cloudId)SF_PS_DELETED.push(cloudId);
+      row.remove();
+      if(!sfProSvcRowsEl().length){
+        var empty=$("sf-ps-empty");if(empty)empty.style.display="";
+      }
+      toast("Serviço removido da lista. Toque em Salvar para gravar.");
+    });
+}
+function sfSuggestProSvc(arg){
+  var parts=String(arg||"").split("|");
+  if(parts.length<4)return;
+  var name=parts[1];
+  var dup=false;
+  sfProSvcRowsEl().forEach(function(row){
+    if(norm(row.querySelector(".ps-name").value)===norm(name))dup=true});
+  if(dup){
+    toast("\""+name+"\" já está na lista dela — ajuste preço e duração na linha dela.");
+    return;
+  }
+  sfAddProSvcRow({name:name,price:+parts[2],dur:+parts[3],catKey:parts[0],active:true});
+  toast("\""+name+"\" adicionado. Ajuste se quiser e toque em Salvar.");
+}
 function salonFormHTML(b,d){
   var f=state.salon.form;if(!f)return "";
   var title="",sub="",body="";
@@ -11909,11 +12237,17 @@ function salonFormHTML(b,d){
   }else if(f.type==="professional"){
     var p=f.id!==undefined&&f.id!==null?b.pros[+f.id]:null;
     title=p?"Editar profissional":"Novo profissional";
-    sub="Entra na agenda com coluna própria e comissão configurável. No site, a cliente só vê esta profissional nos atendimentos e serviços marcados abaixo."
-      +(b.cloud?" Ao salvar, grava na nuvem e vale na hora.":"");
+    sub="Entra na agenda com coluna própria e comissão configurável. Cadastre abaixo os serviços dela, com os preços dela: "
+      +"a cliente escolhe o atendimento, escolhe ela e vê só os serviços desta lista."
+      +(b.cloud?" Ao salvar, grava na nuvem (vinculado a ela e à loja) e vale na hora para novos agendamentos.":"");
     var pKeys=p?slProKeys(p):[];
     var pExact=p?slProExactNames(p):[];
     var pExactIds=p&&Array.isArray(p.serviceIds)?p.serviceIds.map(String):[];
+    var ownSvcs=p?slOwnServices(b,p,false):[];
+    var sharedSvcs=b.services.filter(function(sv){return !slSvcIsOwned(sv)});
+    var sugKeys=pKeys.slice();
+    if(p)slKeysFromText(p.spec||"").forEach(function(k){
+      if(sugKeys.indexOf(k)===-1)sugKeys.push(k)});
     body=sfField("Nome",sfInput("sf-name",p?p.name:"","text","Nome completo"))
       +'<div class="cols">'+sfField("Especialidade (como aparece para a cliente)",sfInput("sf-spec",p?p.spec:"","text","Ex.: Manicure e Pedicure"))
       +sfField("Comissão (%)",sfInput("sf-commission",p?p.commission:40,"number"))+'</div>'
@@ -11923,17 +12257,43 @@ function salonFormHTML(b,d){
           return '<label><input type="checkbox" class="sf-atende" value="'+a.key+'"'
             +(pKeys.indexOf(a.key)>-1?" checked":"")+'>'+esc(a.label)+'</label>';
         }).join("")+'</div>'
-        +'<p class="sl-form-note">Ex.: marcou Manicure, ela aparece quando a cliente escolhe Manicure.</p>')
-      +(b.services.length
-        ?sfField("Serviços dela (opcional — lista exata)",
-          '<div class="sl-check-grid">'
-          +b.services.map(function(sv){
-            var marked=pExact.indexOf(sv.name)>-1
-              ||(sv.cloudId&&pExactIds.indexOf(String(sv.cloudId))>-1);
+        +'<p class="sl-form-note">Ex.: marcou Manicure, ela aparece quando a cliente escolhe Manicure. '
+        +'Os serviços dela abaixo também entram no atendimento de cada um.</p>')
+      +'<section class="sf-pro-svcs" aria-label="Serviços oferecidos por este profissional">'
+      +'<h4>Serviços oferecidos por este profissional</h4>'
+      +'<p class="sf-ps-sub">Lista só dela, livre: nome do serviço, valor em reais e duração em minutos, '
+      +'do jeito que ela cobra. Pode adicionar quantos precisar, editar, desativar e excluir. '
+      +'Outra profissional pode ter o mesmo serviço com outro preço.</p>'
+      +'<div id="sf-ps-rows">'
+      +ownSvcs.map(function(sv){
+        if(!sv.localId)sv.localId="ls"+(++SF_PS_SEQ)+"-"+Date.now();
+        return sfProSvcRowHTML({uid:sv.localId,localId:sv.localId,cloudId:sv.cloudId,
+          name:sv.name,price:sv.price,dur:sv.dur,
+          catKey:slServiceKeys(sv)[0],active:sv.isActive!==false,
+          hasHistory:sfProSvcHistory(b,p.name,sv.name)});
+      }).join("")
+      +'</div>'
+      +'<div class="sf-ps-empty" id="sf-ps-empty"'+(ownSvcs.length?' style="display:none"':"")+'>'
+      +'Nenhum serviço dela ainda.<br>Toque em <b>+ ADICIONAR SERVIÇO</b> e cadastre o primeiro '
+      +'(nome, valor e duração).</div>'
+      +'<button class="sf-ps-add" type="button" data-action="salon-ps-add">+ ADICIONAR SERVIÇO</button>'
+      +'<div class="sf-ps-sug" id="sf-ps-sug">'+sfProSvcSuggestionsHTML(sugKeys)+'</div>'
+      +'<p class="sl-form-note">Editar preço ou duração vale para novos agendamentos; '
+      +'agendamento já feito mantém o valor registrado na época. '
+      +'Serviço com agendamento não é apagado: desative para preservar o histórico.</p>'
+      +'</section>'
+      +(sharedSvcs.length
+        ?sfField("Serviços gerais da loja que ela também faz (opcional)",
+          '<div class="sl-check-grid sf-ps-shared">'
+          +sharedSvcs.map(function(sv){
+            var marked=(pExact.indexOf(sv.name)>-1
+              ||(sv.cloudId&&pExactIds.indexOf(String(sv.cloudId))>-1))
+              &&!ownSvcs.some(function(o){return norm(o.name)===norm(sv.name)});
             return '<label><input type="checkbox" class="sf-svc" value="'+esc(sv.name)+'"'
-              +(marked?" checked":"")+'>'+esc(sv.name)+'</label>';
+              +(marked?" checked":"")+'>'+esc(sv.name)+' · '+money(sv.price)+'</label>';
           }).join("")+'</div>'
-          +'<p class="sl-form-note">Se marcar serviços aqui, valem só estes para ela. Sem marcar nenhum, valem todos os serviços dos atendimentos acima.</p>')
+          +'<p class="sl-form-note">Só marque se ela também faz algum serviço da tabela geral da loja, '
+          +'pelo preço geral. Sem marcar nada, a cliente vê só a lista própria dela acima.</p>')
         :"")
       +'<div class="cols">'+sfField("Telefone",sfInput("sf-phone",p?p.phone:"","tel","(83) 99999-9999"))
       +sfField("Meta mensal (R$)",sfInput("sf-goal",p?p.goal:6000,"number"))+'</div>'
@@ -12122,31 +12482,101 @@ function salonSaveForm(){
     if(sfVal("sf-name").length<2){toast("Informe o nome do profissional.");return}
     var atende=Array.prototype.map.call(
       document.querySelectorAll(".sf-atende:checked"),function(el){return el.value});
-    var svcNames=Array.prototype.map.call(
+    var sharedNames=Array.prototype.map.call(
       document.querySelectorAll(".sf-svc:checked"),function(el){return el.value});
-    if(b.services.length&&!atende.length&&!svcNames.length){
-      toast("Marque pelo menos um atendimento ou serviço desta profissional, para a cliente encontrar ela no site.");
+    /* linhas da lista própria dela: nome, valor (R$) e duração (min) */
+    var psRows=[],psError=null,psSeen={};
+    sfProSvcRowsEl().forEach(function(row){
+      if(psError)return;
+      var nm=row.querySelector(".ps-name").value.trim();
+      var pr=parseFloat(String(row.querySelector(".ps-price").value)
+        .replace(/[^0-9,.-]/g,"").replace(",","."))||0;
+      var du=Math.round(parseFloat(row.querySelector(".ps-dur").value)||0);
+      if(!nm&&!pr)return; /* linha vazia de "+ ADICIONAR SERVIÇO": ignora */
+      if(nm.length<2){psError="Dê um nome para cada serviço dela (ou apague a linha vazia).";return}
+      if(pr<=0){psError="Informe o valor em reais de \""+nm+"\".";return}
+      if(du<5){psError="Informe a duração em minutos de \""+nm+"\" (mínimo 5).";return}
+      if(psSeen[norm(nm)]){
+        psError="\""+nm+"\" está duas vezes na lista dela. Deixe uma linha só e ajuste preço/duração nela.";
+        return;
+      }
+      psSeen[norm(nm)]=true;
+      psRows.push({localId:row.getAttribute("data-local")||null,
+        cloudId:row.getAttribute("data-cloud")||null,
+        name:nm,price:Math.round(pr*100)/100,dur:du,
+        catKey:row.querySelector(".ps-cat").value,
+        active:row.getAttribute("data-active")!=="0"});
+    });
+    if(psError){toast(psError);return}
+    var activeOwn=psRows.filter(function(r){return r.active});
+    if(!atende.length&&!sharedNames.length&&!activeOwn.length){
+      toast("Marque um atendimento ou adicione pelo menos um serviço dela em + ADICIONAR SERVIÇO, para a cliente encontrar ela no site.");
       return;
     }
+    /* atendimento de cada serviço dela também é atendimento dela */
+    activeOwn.forEach(function(r){
+      if(atende.indexOf(r.catKey)===-1)atende.push(r.catKey)});
     var p=f.id!==undefined&&f.id!==null?b.pros[+f.id]:null;
+    var oldProName=p?p.name:null;
     if(!p){p={color:"#9333ea"};b.pros.push(p)}
     p.name=sfVal("sf-name");p.spec=sfVal("sf-spec")||"Profissional";
-    p.atendimentos=atende;p.serviceNames=svcNames;
-    p.serviceIds=svcNames.map(function(name){
-      var sv=b.services.filter(function(x){return x.name===name&&x.cloudId})[0];
-      return sv?sv.cloudId:null;
+    p.atendimentos=atende;
+    /* aplica a lista própria dela nos serviços da loja */
+    psRows.forEach(function(r){
+      var sv=null;
+      if(r.cloudId)sv=b.services.filter(function(x){
+        return x.cloudId&&String(x.cloudId)===String(r.cloudId)})[0];
+      if(!sv&&r.localId)sv=b.services.filter(function(x){
+        return x.localId===r.localId})[0];
+      if(!sv){sv={};b.services.push(sv)}
+      sv.localId=r.localId||sv.localId||("ls"+(++SF_PS_SEQ)+"-"+Date.now());
+      sv.name=r.name;sv.cat=slAtt(r.catKey).label;
+      sv.price=r.price;sv.dur=r.dur;sv.durLabel=durLabel(r.dur);
+      sv.isActive=r.active;
+      sv.ownerProName=p.name;
+      if(p.cloudId)sv.ownerProId=p.cloudId;
+      if(sv.desc===undefined)sv.desc="";
+    });
+    /* exclusões confirmadas no editor (sem histórico) */
+    var deletedCloudIds=SF_PS_DELETED.slice();SF_PS_DELETED=[];
+    if(deletedCloudIds.length){
+      b.services=b.services.filter(function(sv){
+        return !(sv.cloudId&&deletedCloudIds.indexOf(String(sv.cloudId))>-1)});
+    }
+    if(oldProName&&oldProName!==p.name){
+      b.services.forEach(function(sv){
+        if(sv.ownerProName===oldProName)sv.ownerProName=p.name});
+    }
+    /* reserva em specialty: serviços próprios ativos + gerais marcados */
+    p.serviceNames=activeOwn.map(function(r){return r.name}).concat(sharedNames);
+    p._sharedIds=sharedNames.map(function(name){
+      var sv=b.services.filter(function(x){
+        return x.name===name&&x.cloudId&&!slSvcIsOwned(x)})[0];
+      return sv?String(sv.cloudId):null;
     }).filter(Boolean);
+    p.serviceIds=slOwnServices(b,p,true).filter(function(sv){return sv.cloudId})
+      .map(function(sv){return String(sv.cloudId)}).concat(p._sharedIds);
     p.commission=Math.min(100,Math.max(0,sfNum("sf-commission")||40));
     p.phone=sfVal("sf-phone");p.goal=sfNum("sf-goal")||6000;p.schedule=sfVal("sf-schedule");
-    done("Profissional salvo na equipe e no site do salão.");
+    done("Profissional e serviços dela salvos"
+      +(activeOwn.length?" ("+activeOwn.length+" serviço(s) ativo(s) na lista dela)":"")
+      +". A cliente já vê só os serviços dela.");
     if(b.cloud){
-      cloudSyncSalonPro(b,p).then(function(){
+      cloudSyncSalonProFull(b,p,deletedCloudIds).then(function(results){
         if(typeof gxSaveNow==="function")gxSaveNow();
-        toast("Profissional gravada na nuvem: já aparece no site da cliente em qualquer aparelho.");
+        var deactivated=(results||[]).filter(function(r){
+          return r==="deactivated"}).length;
+        toast("Gravado na nuvem: profissional e serviços dela vinculados à loja, "
+          +"já valendo no site da cliente em qualquer aparelho."
+          +(deactivated?" "+deactivated+" exclusão(ões) viraram desativação para preservar histórico.":""));
         if(state.mode==="owner"&&state.ownerBiz===b.id)renderOwner();
       }).catch(function(e){
-        toast("Profissional salva neste aparelho; a nuvem recusou: "+cloudFriendlyError(e));
+        delete p._sharedIds;
+        toast("Salvo neste aparelho, mas a nuvem recusou: "+cloudFriendlyError(e)
+          +" Confira a conexão e salve de novo para valer no site da cliente.");
       });
+    }else{
+      delete p._sharedIds;
     }
     return;
   }
@@ -12340,9 +12770,20 @@ function salonAction(action,arg){
       var parts=arg.split("|");salonSetStatus(parts[0],parts[1]);break;}
     case "salon-form-open":{
       var seg=String(arg).split(":");
+      SF_PS_DELETED=[];
       state.salon.form={type:seg[0],id:seg.length>1?seg.slice(1).join(":"):null};
       renderOwner();break;}
-    case "salon-form-close":state.salon.form=null;renderOwner();break;
+    case "salon-form-close":SF_PS_DELETED=[];state.salon.form=null;renderOwner();break;
+    case "salon-ps-add":{
+      var checked=Array.prototype.map.call(
+        document.querySelectorAll(".sf-atende:checked"),function(el){return el.value});
+      var specEl2=$("sf-spec");
+      var fromSpec=specEl2?slKeysFromText(specEl2.value):[];
+      sfAddProSvcRow({catKey:checked[0]||fromSpec[0]||"manicure",dur:60,active:true});
+      break;}
+    case "salon-ps-suggest":sfSuggestProSvc(arg);break;
+    case "salon-ps-toggle":sfToggleProSvcRow(arg);break;
+    case "salon-ps-del":sfDeleteProSvcRow(arg);break;
     case "salon-form-save":salonSaveForm();break;
     case "salon-stock":{
       var sp=arg.split("|");
@@ -21391,10 +21832,45 @@ function crudDo(panel,kind,id){
   }
   else if(kind==="service"){
     if(b.services.length<=1){toast("O negócio precisa de pelo menos um serviço.");return}
+    var targetSvc=b.services[+id];
+    /* salão: serviço com agendamento não é apagado — desativa e
+       preserva o histórico (valor da época fica no agendamento) */
+    if(panel==="salon"&&targetSvc
+       &&state.bookings.some(function(bk){
+         return bk.biz===b.id&&bk.service===targetSvc.name&&!bk.isBlock
+           &&(!targetSvc.ownerProName||bk.pro===targetSvc.ownerProName)})){
+      targetSvc.isActive=false;
+      renderOwner();
+      toast("\""+targetSvc.name+"\" tem agendamentos: foi desativado (some para a cliente) "
+        +"e o histórico ficou preservado."
+        +(slSvcIsOwned(targetSvc)?" Reative no cadastro da profissional quando quiser.":""));
+      if(b.cloud&&targetSvc.cloudId){
+        cloudDeactivateSalon(b,"service",targetSvc.cloudId).then(function(){
+          if(typeof gxSaveNow==="function")gxSaveNow();
+          toast("Desativação gravada na nuvem: saiu do site da cliente.");
+        }).catch(function(e){
+          toast("Desativado neste aparelho; a nuvem recusou: "+cloudFriendlyError(e));
+        });
+      }
+      return;
+    }
     var removedSvc=b.services.splice(+id,1)[0];
+    /* tira o nome das listas exatas das profissionais */
+    if(panel==="salon"&&removedSvc){
+      b.pros.forEach(function(pr){
+        if(Array.isArray(pr.serviceNames))
+          pr.serviceNames=pr.serviceNames.filter(function(n){return n!==removedSvc.name});
+        if(Array.isArray(pr.serviceIds)&&removedSvc.cloudId)
+          pr.serviceIds=pr.serviceIds.filter(function(x){
+            return String(x)!==String(removedSvc.cloudId)});
+      });
+    }
     if(panel==="salon"&&b.cloud&&removedSvc&&removedSvc.cloudId){
-      cloudDeactivateSalon(b,"service",removedSvc.cloudId).then(function(){
-        toast("Serviço excluído também na nuvem: saiu do site da cliente.");
+      cloudDeleteSalonService(b,removedSvc.cloudId).then(function(res){
+        if(typeof gxSaveNow==="function")gxSaveNow();
+        toast(res==="deleted"
+          ?"Serviço excluído também na nuvem: saiu do site da cliente."
+          :"Serviço desativado na nuvem para preservar histórico: saiu do site da cliente.");
       }).catch(function(e){
         toast("Serviço excluído neste aparelho; a nuvem recusou: "+cloudFriendlyError(e));
       });
@@ -21403,9 +21879,20 @@ function crudDo(panel,kind,id){
   else if(kind==="pro"){
     if(b.pros.length<=1){toast("O negócio precisa de pelo menos um profissional.");return}
     var removedPro=b.pros.splice(+id,1)[0];
+    /* serviços próprios dela saem do site junto (desativados,
+       histórico preservado) */
+    var orphanSvcs=[];
+    if(panel==="salon"&&removedPro){
+      orphanSvcs=slOwnServices(b,removedPro,false);
+      orphanSvcs.forEach(function(sv){sv.isActive=false});
+    }
     if(panel==="salon"&&b.cloud&&removedPro&&removedPro.cloudId){
       cloudDeactivateSalon(b,"pro",removedPro.cloudId).then(function(){
-        toast("Profissional excluída também na nuvem: saiu do site da cliente.");
+        orphanSvcs.forEach(function(sv){
+          if(sv.cloudId)cloudDeactivateSalon(b,"service",sv.cloudId).catch(function(){})});
+        if(typeof gxSaveNow==="function")gxSaveNow();
+        toast("Profissional excluída também na nuvem: saiu do site da cliente"
+          +(orphanSvcs.length?" com os "+orphanSvcs.length+" serviço(s) dela desativado(s).":"."));
       }).catch(function(e){
         toast("Profissional excluída neste aparelho; a nuvem recusou: "+cloudFriendlyError(e));
       });
@@ -21640,6 +22127,8 @@ document.addEventListener("change",function(e){
   if(e.target.id==="salon-date"&&e.target.value){state.ownerDate=e.target.value;renderOwner()}
   if(e.target.id==="salon-fpro"){state.salon.fPro=e.target.value;renderOwner()}
   if(e.target.id==="salon-fsvc"){state.salon.fSvc=e.target.value;renderOwner()}
+  if(e.target.classList&&e.target.classList.contains("sf-atende"))sfRefreshProSvcSuggestions();
+  if(e.target.id==="sf-spec")sfRefreshProSvcSuggestions();
   if(e.target.id==="barber-biz-select")ownerSetBiz(e.target.value);
   if(e.target.id==="barber-date"&&e.target.value){state.ownerDate=e.target.value;renderOwner()}
   if(e.target.id==="barber-fpro"){state.barber.fPro=e.target.value;renderOwner()}
