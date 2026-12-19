@@ -1,0 +1,21 @@
+name: Renomear AgendaFacil temporario
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html'
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Renomear para index.html
+        run: |
+          mv -f "agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html" index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- index.html "agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html"
+          git commit -m "Substituir index.html pelo AgendaFacil corrigido"
+          git push
