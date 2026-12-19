@@ -6691,30 +6691,120 @@ function tenantOwner(){
    create policy "professionals funcionario le o proprio"
      on public.professionals for select to authenticated
      using (user_id = auth.uid());
+   -- ATENÇÃO (erro 500 ao publicar, provado em 19/12/2026): policy
+   -- que consulta OUTRA tabela com RLS forma ciclo quando a outra
+   -- também consulta de volta (businesses -> professionals ->
+   -- businesses, via "profissionais de loja publicada"): o Postgres
+   -- responde 42P17 "infinite recursion detected in policy" e TODA
+   -- leitura/escrita autenticada em businesses/services/
+   -- professionals/professional_services vira 500 — inclusive
+   -- publicar loja nova. Por isso as policies abaixo NÃO consultam
+   -- tabela direto: chamam funções security definer (rodam fora do
+   -- RLS, só devolvem sim/não para o auth.uid() de quem chamou).
+   create or replace function public.af_is_employee_of(p_business_id uuid)
+   returns boolean language sql security definer
+   set search_path = public stable as $$
+     select exists (select 1 from public.professionals p
+                     where p.business_id = p_business_id
+                       and p.user_id = auth.uid()
+                       and p.access_status = 'active');
+   $$;
+   revoke all on function public.af_is_employee_of(uuid) from public;
+   grant execute on function public.af_is_employee_of(uuid) to authenticated;
+   create or replace function public.af_employee_has_service(p_service_id uuid)
+   returns boolean language sql security definer
+   set search_path = public stable as $$
+     select exists (select 1 from public.professional_services ps
+                      join public.professionals p on p.id = ps.professional_id
+                     where ps.service_id = p_service_id
+                       and p.user_id = auth.uid()
+                       and p.access_status = 'active');
+   $$;
+   revoke all on function public.af_employee_has_service(uuid) from public;
+   grant execute on function public.af_employee_has_service(uuid) to authenticated;
+   create or replace function public.af_employee_has_professional(p_professional_id uuid)
+   returns boolean language sql security definer
+   set search_path = public stable as $$
+     select exists (select 1 from public.professionals p
+                     where p.id = p_professional_id
+                       and p.user_id = auth.uid()
+                       and p.access_status = 'active');
+   $$;
+   revoke all on function public.af_employee_has_professional(uuid) from public;
+   grant execute on function public.af_employee_has_professional(uuid) to authenticated;
+   create or replace function public.af_is_business_owner(p_business_id uuid)
+   returns boolean language sql security definer
+   set search_path = public stable as $$
+     select exists (select 1 from public.businesses b
+                     where b.id = p_business_id
+                       and b.owner_id = auth.uid());
+   $$;
+   revoke all on function public.af_is_business_owner(uuid) from public;
+   grant execute on function public.af_is_business_owner(uuid) to authenticated;
    -- funcionário lê só a loja dele (nome/endereço/horário):
    drop policy if exists "businesses funcionario le a sua" on public.businesses;
    create policy "businesses funcionario le a sua"
      on public.businesses for select to authenticated
-     using (exists (select 1 from public.professionals p
-                     where p.business_id = businesses.id
-                       and p.user_id = auth.uid()
-                       and p.access_status = 'active'));
+     using (public.af_is_employee_of(id));
    -- funcionário lê só os serviços vinculados a ele:
    drop policy if exists "services funcionario le os dele" on public.services;
    create policy "services funcionario le os dele"
      on public.services for select to authenticated
-     using (exists (select 1 from public.professional_services ps
-                      join public.professionals p on p.id = ps.professional_id
-                     where ps.service_id = services.id
-                       and p.user_id = auth.uid()
-                       and p.access_status = 'active'));
+     using (public.af_employee_has_service(id));
    drop policy if exists "professional_services funcionario le" on public.professional_services;
    create policy "professional_services funcionario le"
      on public.professional_services for select to authenticated
-     using (exists (select 1 from public.professionals p
-                     where p.id = professional_services.professional_id
-                       and p.user_id = auth.uid()
-                       and p.access_status = 'active'));
+     using (public.af_employee_has_professional(professional_id));
+   -- escrita da publicação de loja nova (idempotente; sem isto o
+   -- cadastro para no vínculo/assinatura mesmo com o ciclo corrigido):
+   grant select, insert, update, delete
+     on public.businesses, public.services, public.professionals
+     to authenticated;
+   grant select, insert on public.business_members to authenticated;
+   grant select, insert on public.subscriptions to authenticated;
+   grant select, insert on public.trial_claims to authenticated;
+   drop policy if exists "af dono vincula a propria loja" on public.business_members;
+   create policy "af dono vincula a propria loja"
+     on public.business_members for insert to authenticated
+     with check (user_id = auth.uid()
+       and public.af_is_business_owner(business_id));
+   -- assinatura nasce só como teste (com claim fresco do teste
+   -- grátis único) ou inativa, sempre R$ 59,90 e sem id do Mercado
+   -- Pago: dono nenhum se concede plano ativo nem estica o teste
+   -- pela API; ativação só pela confirmação de pagamento no servidor.
+   create or replace function public.af_has_fresh_trial_claim()
+   returns boolean language sql security definer
+   set search_path = public stable as $$
+     select exists (select 1 from public.trial_claims t
+                     where t.owner_id = auth.uid()
+                       and t.claimed_at > now() - interval '1 day');
+   $$;
+   revoke all on function public.af_has_fresh_trial_claim() from public;
+   grant execute on function public.af_has_fresh_trial_claim() to authenticated;
+   drop policy if exists "af dono cria assinatura da propria loja" on public.subscriptions;
+   create policy "af dono cria assinatura da propria loja"
+     on public.subscriptions for insert to authenticated
+     with check (public.af_is_business_owner(business_id)
+       and price_cents = 5990
+       and mp_preapproval_id is null
+       and ((status = 'inactive'
+             and trial_started_at is null and trial_ends_at is null
+             and current_period_end <= now() + interval '5 minutes')
+         or (status = 'trial'
+             and public.af_has_fresh_trial_claim()
+             and trial_started_at > now() - interval '1 day'
+             and trial_started_at <= now() + interval '5 minutes'
+             and trial_ends_at > now()
+             and trial_ends_at <= trial_started_at + interval '7 days 5 minutes'
+             and current_period_end <= trial_ends_at)));
+   drop policy if exists "af dono registra o proprio teste" on public.trial_claims;
+   create policy "af dono registra o proprio teste"
+     on public.trial_claims for insert to authenticated
+     with check (owner_id = auth.uid());
+   drop policy if exists "af dono le o proprio teste" on public.trial_claims;
+   create policy "af dono le o proprio teste"
+     on public.trial_claims for select to authenticated
+     using (owner_id = auth.uid());
    -- funcionário NÃO lê bookings direto (sem policy de select para
    -- ele): a agenda dele vem só da função employee_my_bookings,
    -- que filtra professional_id + business_id do vínculo e OMITE o
@@ -8187,7 +8277,12 @@ async function cloudFetch(path,opts){
   if(!res.ok){
     var code=(data&&(data.error_code||data.code))||"";
     var msg=(data&&(data.msg||data.message||data.error_description||data.hint))||("Erro "+res.status);
-    throw cloudErr(code,msg,res.status);
+    var err=cloudErr(code,msg,res.status);
+    /* detalhe/dica do banco viajam junto: a tela mostra a causa
+       real em vez de um "erro (500)" genérico */
+    err.details=(data&&data.details)||"";
+    err.hint=(data&&data.hint)||"";
+    throw err;
   }
   return data;
 }
@@ -8228,7 +8323,30 @@ function cloudFriendlyError(err){
     return "O banco recusou a gravação por permissão (RLS). Nada foi fingido: o rascunho ficou salvo e dá para tentar de novo depois do ajuste no Supabase.";
   if(c==="23505"||/duplicate key|unique/i.test(m))
     return "Este registro já existe no banco (valor duplicado). Confira e tente de novo.";
-  if(err.status>=500)return "O servidor respondeu com erro ("+err.status+"). Tente de novo em instantes.";
+  /* causa provada em 19/12/2026 ao publicar loja nova: as policies
+     do Sou Funcionário consultavam professionals/businesses direto
+     e formavam ciclo (businesses -> professionals -> businesses),
+     então TODA leitura/escrita autenticada nessas tabelas respondia
+     500/42P17. Não é conexão nem cadastro: é a correção das
+     policies no Supabase (funções security definer, no bloco do
+     Sou Funcionário) que destrava. */
+  if(c==="42P17"||/infinite recursion/i.test(m))
+    return "O banco recusou por um ciclo nas regras de acesso "
+      +"(erro 42P17: "+m+"). Não é a sua conexão nem os dados da "
+      +"loja: falta rodar a correção das policies no Supabase. "
+      +"Seu cadastro continua salvo — depois da correção, toque em "
+      +"“Publicar meu negócio” de novo, sem duplicar nada.";
+  if(c==="PGRST204"||c==="42703"||/schema cache|does not exist/i.test(m))
+    return "O banco ainda não tem uma coluna que esta tela usa "
+      +"("+(c?c+": ":"")+m+"). Falta rodar o SQL dessa parte no "
+      +"Supabase; seu cadastro continua salvo para tentar de novo "
+      +"depois, sem duplicar nada.";
+  if(err.status>=500)
+    return "O servidor respondeu com erro ("+err.status+")"
+      +(m?": "+m:"")+(c?" [código "+c+"]":"")
+      +(err.details?" — "+err.details:"")
+      +". Tente de novo em instantes; se repetir, esse texto é a "
+      +"causa que o banco devolveu.";
   return m||"Algo deu errado. Tente de novo.";
 }
 async function cloudRefreshSession(){
@@ -8510,6 +8628,10 @@ async function cloudPublishBusiness(sg,acc){
   if(!d.cloudProgress)d.cloudProgress={};
   var prog=d.cloudProgress;
   function persist(){saveSignupDraft(true)}
+  /* etapa atual gravada no rascunho: se falhar, a tela diz ONDE
+     falhou (verificar lojas, criar loja, serviços, assinatura…) */
+  function markStep(label){prog.lastStep=label;persist()}
+  markStep("verificar as lojas já existentes da conta");
   /* teste grátis uma única vez: quem já tem loja no banco não ganha outro */
   var existing=await cloudFetch("/rest/v1/businesses?owner_id=eq."+encodeURIComponent(user.id)+"&select=id");
   var eligible=!acc.trialUsed&&(!existing||!existing.length||!!prog.bizId&&existing.length===1);
@@ -8521,6 +8643,7 @@ async function cloudPublishBusiness(sg,acc){
     city:addrParts.cidade||null,state:addrParts.uf||null,
     zip_code:cepDigits(addrParts.cep).length===8?cepMask(addrParts.cep):null};
   if(!prog.bizId){
+    markStep("criar a loja no banco");
     var bizRow=Object.assign({owner_id:user.id,category:CLOUD_CAT_TO_DB[sg.cat],name:d.nome,
       slug:normalizeSlug(d.slug||cloudSlug(d.nome)),phone:d.ownerFone||null,whatsapp:d.whats||null,
       is_published:!!eligible},addrBody);
@@ -8536,9 +8659,11 @@ async function cloudPublishBusiness(sg,acc){
   }else{
     /* retomando um cadastro já criado: o endereço corrigido (CEP,
        número etc.) atualiza a mesma loja, sem duplicar */
+    markStep("atualizar o endereço da loja já criada");
     await cloudWriteBusiness("/rest/v1/businesses?id=eq."+prog.bizId,"PATCH",addrBody);
   }
   if(!prog.member){
+    markStep("vincular o dono à loja");
     try{
       await cloudFetch("/rest/v1/business_members",
         {method:"POST",prefer:"return=representation",
@@ -8549,6 +8674,7 @@ async function cloudPublishBusiness(sg,acc){
     prog.member=true;persist();
   }
   if(!prog.services){
+    markStep("gravar os serviços da loja");
     var svcRows=sg.services.map(function(s){
       return {business_id:prog.bizId,name:s.name,
         description:sg.cat==="salao"&&typeof slEncodeServiceDesc==="function"
@@ -8558,6 +8684,7 @@ async function cloudPublishBusiness(sg,acc){
     prog.services=true;persist();
   }
   if(!prog.pros){
+    markStep("gravar os profissionais da loja");
     var cat=CATEGORIES[sg.cat];
     var proRows=d.pros.map(function(name,i){
       var spec=cat.specs[i%cat.specs.length];
@@ -8568,6 +8695,7 @@ async function cloudPublishBusiness(sg,acc){
     prog.pros=true;persist();
   }
   if(eligible&&!prog.trialClaim){
+    markStep("registrar o teste grátis de 7 dias");
     try{
       await cloudFetch("/rest/v1/trial_claims",
         {method:"POST",prefer:"return=representation",
@@ -8580,6 +8708,7 @@ async function cloudPublishBusiness(sg,acc){
     persist();
   }
   if(!prog.subscription){
+    markStep("criar a assinatura da loja");
     var subRow={business_id:prog.bizId,
       status:eligible?"trial":"inactive",price_cents:5990,
       trial_started_at:eligible?now.toISOString():null,
@@ -8609,6 +8738,7 @@ async function cloudPublishBusiness(sg,acc){
         {method:"PATCH",prefer:"return=representation",body:{is_published:false}});
     }catch(e){}
   }
+  delete prog.lastStep;persist();
   return {bizId:prog.bizId,eligible:eligible,subscription:prog.subscription,
     trialEnd:cloudDateOnly(prog.subscription&&prog.subscription.trial_ends_at)};
 }
@@ -13411,11 +13541,20 @@ async function publishBusiness(){
        loja fantasma neste aparelho e sem fingir sucesso */
     saveSignupDraft(true);
     var text=cloudFriendlyError(err);
-    toast("Não consegui publicar agora: "+text);
+    var stepLabel=sg.data.cloudProgress&&sg.data.cloudProgress.lastStep;
+    if(stepLabel)text+="\n\nEtapa que falhou: "+stepLabel+".";
+    if(window.console&&console.error)
+      console.error("[AgendaFácil] publicar loja falhou:",stepLabel||"",
+        err&&err.code||"",err&&err.status||"",err&&err.message||err);
+    toast("Não consegui publicar agora: "+cloudFriendlyError(err));
     openModal("A loja ainda não foi publicada",
       text+"\n\nSeu cadastro continua salvo exatamente como está. "
-      +"Confira a conexão e toque em “Publicar meu negócio” para tentar de novo — "
-      +"o que já tiver sido gravado no banco não será duplicado.",
+      +(err&&err.code==="42P17"
+        ?"Depois que a correção das policies for rodada no Supabase, "
+         +"toque em “Publicar meu negócio” para tentar de novo — "
+         +"o que já tiver sido gravado no banco não será duplicado."
+        :"Confira a conexão e toque em “Publicar meu negócio” para tentar de novo — "
+         +"o que já tiver sido gravado no banco não será duplicado."),
       "Entendi, tentar de novo",null);
     cloudBusy("signup-continue",false);
     return;
