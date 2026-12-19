@@ -2499,7 +2499,7 @@ body.mode-client .toast{background:#14161c;color:#fff;box-shadow:0 18px 40px rgb
 .tenant-demo-badge{display:inline-block;margin-top:16px;background:rgba(255,255,255,.14);
   border:1.5px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;
   padding:6px 14px;font-size:.82rem;font-weight:800;letter-spacing:.03em}
-.tenant-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:920px;
+.tenant-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1020px;
   margin:34px auto 0}
 .tenant-card{background:#fdf7fa;color:#191019;border-radius:26px;padding:30px 26px 26px;
   text-align:center;box-shadow:0 24px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;
@@ -2514,6 +2514,9 @@ body.mode-client .toast{background:#14161c;color:#fff;box-shadow:0 18px 40px rgb
 .tc-btn-client{background:var(--t-accent,#e91e63);color:#fff;border:0;
   box-shadow:0 12px 28px color-mix(in srgb,var(--t-accent,#e91e63) 45%,transparent)}
 .tc-btn-owner{background:#1d1420;color:#fff;border:0}
+.tenant-card.employee .tc-ic{color:#5b21b6;background:#ede9fe}
+.tc-btn-employee{background:#fff;color:#3b0764;border:2px solid #c4b5fd}
+@media(max-width:760px){.tenant-cards{grid-template-columns:1fr;max-width:440px}}
 .tenant-benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:920px;
   margin:34px auto 0;text-align:center}
 .tenant-benefits div{padding:4px 8px}
@@ -3470,6 +3473,71 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
   .sf-ps-grid .sf-ps-name{grid-column:1/-1}
   .salon-form{padding:21px 16px}
 }
+/* ===== Sou Funcionário: acesso no cadastro + painel individual ===== */
+.sf-emp-access{border:2px solid #ddd6fe;background:linear-gradient(180deg,#f5f3ff,#fff);
+  border-radius:18px;padding:16px;margin:4px 0 16px}
+.sf-emp-access h4{margin:0;font-size:1.05rem;color:#3b0764}
+.sf-emp-access .sf-ps-sub{font-size:.88rem;color:#6d6390;line-height:1.55;margin:6px 0 12px}
+.sf-emp-access .checkline{display:flex;gap:10px;align-items:flex-start;font-weight:700;
+  color:#3b0764;margin:10px 0;cursor:pointer;line-height:1.45}
+.sf-emp-access .checkline input{width:21px;height:21px;min-height:0;accent-color:#7c3aed;flex:none;margin-top:1px}
+.sf-emp-access .checkline small{display:block;font-weight:600;color:#6d6390}
+.emp-chip{display:inline-block;font-size:.76rem;font-weight:800;border-radius:999px;
+  padding:4px 11px;margin:2px 4px 2px 0;background:#ede9fe;color:#5b21b6}
+.emp-chip.on{background:#dcfce7;color:#15803d}
+.emp-chip.off{background:#f1f5f9;color:#64748b}
+.emp-chip.wait{background:#fef3c7;color:#92400e}
+.emp-chip.rev{background:#ffe4e6;color:#9f1239}
+.emp-owner-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.emp-wrap{max-width:760px;margin:0 auto;padding:18px 16px calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.emp-head{display:flex;gap:14px;align-items:center;background:linear-gradient(160deg,#2e1065,#4c1d95);
+  color:#fff;border-radius:22px;padding:20px;box-shadow:var(--shadow-lg)}
+.emp-head .ava{width:58px;height:58px;font-size:1.15rem;flex:none}
+.emp-head h1{font-family:"Sora",sans-serif;font-size:1.35rem;margin:0;line-height:1.2}
+.emp-head p{margin:4px 0 0;color:#ddd6fe;font-size:.92rem;line-height:1.45}
+.emp-head .emp-logout{margin-left:auto;flex:none;background:rgba(255,255,255,.14);color:#fff;
+  border:1.5px solid rgba(255,255,255,.45);border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;min-height:44px}
+.emp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.emp-stat{background:#fff;border:1.5px solid #ede9fe;border-radius:16px;padding:14px 10px;text-align:center}
+.emp-stat b{display:block;font-size:1.35rem;color:#3b0764}
+.emp-stat span{font-size:.8rem;font-weight:700;color:#6d6390}
+.emp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.emp-tabs button{flex:1;min-width:104px;min-height:48px;border-radius:999px;cursor:pointer;
+  border:2px solid #ddd6fe;background:#fff;color:#5b21b6;font-weight:800;font-size:.95rem;padding:10px 8px}
+.emp-tabs button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.emp-day{font-family:"Sora",sans-serif;color:#241243;font-size:1.05rem;margin:20px 0 10px}
+.emp-card{background:#fff;border:1.5px solid #f0ebfd;border-radius:18px;padding:16px;margin-bottom:12px;
+  display:flex;gap:14px;align-items:flex-start}
+.emp-time{flex:none;text-align:center;background:#f5f3ff;border-radius:14px;padding:10px 8px;min-width:74px}
+.emp-time b{display:block;color:#5b21b6;font-size:1.08rem}
+.emp-time span{font-size:.76rem;font-weight:700;color:#6d6390}
+.emp-card .grow{flex:1;min-width:0}
+.emp-card h3{margin:0;font-size:1.05rem;color:#241243;overflow-wrap:anywhere}
+.emp-card p{margin:4px 0 0;color:#5c5480;font-size:.92rem;line-height:1.5;overflow-wrap:anywhere}
+.emp-card .emp-val{font-weight:900;color:#15803d;white-space:nowrap}
+.emp-status{font-size:.76rem;font-weight:800;border-radius:999px;padding:4px 11px;background:#fef3c7;color:#92400e}
+.emp-status.doing{background:#dbeafe;color:#1d4ed8}
+.emp-status.done{background:#dcfce7;color:#15803d}
+.emp-status.canc{background:#ffe4e6;color:#9f1239}
+.emp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.emp-actions button{min-height:46px;border-radius:999px;cursor:pointer;font-weight:800;
+  padding:10px 18px;border:2px solid #7c3aed;background:#7c3aed;color:#fff;font-size:.94rem}
+.emp-actions button.ghost{background:#fff;color:#5b21b6}
+.emp-actions button:disabled{opacity:.55;cursor:wait}
+.emp-empty{background:#fff;border:1.5px dashed #c4b5fd;border-radius:18px;padding:26px 20px;
+  text-align:center;color:#5c5480;line-height:1.6}
+.emp-note{font-size:.88rem;color:#6d6390;line-height:1.6;margin:16px 2px 0}
+.emp-svc{display:flex;gap:12px;align-items:center;background:#fff;border:1.5px solid #f0ebfd;
+  border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.emp-svc .grow{flex:1;min-width:0}
+.emp-svc h3{margin:0;font-size:1rem;color:#241243}
+.emp-svc p{margin:3px 0 0;color:#6d6390;font-size:.88rem}
+@media(max-width:560px){
+  .emp-head{padding:16px}.emp-head h1{font-size:1.15rem}
+  .emp-card{padding:14px}.emp-time{min-width:64px}
+  .emp-stats{gap:8px}.emp-stat b{font-size:1.15rem}
+}
+@media (prefers-reduced-motion:reduce){.emp-tabs button,.emp-actions button{transition:none}}
 
 </style>
 
@@ -3929,6 +3997,63 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
       </div>
     </div>
   </div>
+</section>
+
+<!-- ================= LOGIN DO FUNCIONÁRIO =================
+     Terceiro acesso: conta individual do profissional, criada por
+     convite do dono no cadastro dele. Ele cria a própria senha pelo
+     link do convite/recuperação; o dono nunca vê senha. -->
+<section class="view" id="view-employee-login">
+  <div class="entry">
+    <div class="wrap">
+      <div class="entry-top">
+        <button class="logo logo-btn" type="button" data-action="go-entry" aria-label="AgendaFácil — voltar à tela inicial">
+          <span class="logo-mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 16l2 2 4-4"/></svg></span>
+          <span><span class="logo-name">Agenda<em>Fácil</em></span>
+          <span class="logo-slogan">Agende. Organize. Cresça.</span></span>
+        </button>
+      </div>
+      <div class="login-card">
+        <span class="entry-ic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="14" r="2.4"/><path d="M8.5 20c.7-2 2-3 3.5-3s2.8 1 3.5 3"/></svg></span>
+        <h1>Área do funcionário</h1>
+        <p class="login-sub" id="emp-login-sub">Entre com o e-mail do seu convite e a senha que você mesmo criou para ver só a sua agenda.</p>
+        <div class="cloud-msg ok" id="emp-login-msg" hidden></div>
+        <form id="emp-login-form" novalidate>
+          <div class="field"><label class="flabel" for="emp-login-email">E-mail</label>
+            <input type="email" id="emp-login-email" autocomplete="email" placeholder="voce@email.com">
+            <div class="err" id="e-emp-email">Informe um e-mail válido.</div></div>
+          <div class="field"><label class="flabel" for="emp-login-pass">Senha</label>
+            <input type="password" id="emp-login-pass" autocomplete="current-password" placeholder="Sua senha">
+            <div class="err" id="e-emp-pass">Informe sua senha.</div></div>
+          <button class="btn btn-white login-submit" type="submit" id="emp-login-submit">Entrar na minha agenda →</button>
+        </form>
+        <div class="login-links">
+          <button type="button" data-action="emp-forgot">Esqueci minha senha / primeiro acesso</button>
+        </div>
+        <div class="recovery-box" id="emp-recovery-box" hidden>
+          <h2>Criar ou recuperar minha senha</h2>
+          <p>Se o dono já criou seu acesso, informe o mesmo e-mail do convite: enviamos um link para você criar (ou trocar) sua própria senha. Ninguém da loja vê essa senha. Se o link não chegar, peça ao dono para conferir o e-mail cadastrado e reenviar o convite.</p>
+          <div class="field"><label class="flabel" for="emp-recovery-email">E-mail do convite</label>
+            <input type="email" id="emp-recovery-email" autocomplete="email" placeholder="voce@email.com">
+            <div class="err" id="e-emp-recovery-email">Informe um e-mail válido.</div></div>
+          <button class="btn btn-violet login-submit" type="button" id="emp-recovery-send" data-action="emp-recovery-send">Enviar link para criar minha senha</button>
+          <div id="emp-recovery-step2" hidden>
+            <div class="field" style="margin-top:16px"><label class="flabel" for="emp-new-pass">Nova senha</label>
+              <input type="password" id="emp-new-pass" autocomplete="new-password" placeholder="Mínimo de 8 caracteres, com letra e número">
+              <div class="err" id="e-emp-new-pass">A senha precisa de pelo menos 8 caracteres, com letra e número.</div></div>
+            <button class="btn btn-white login-submit" type="button" id="emp-recovery-reset" data-action="emp-recovery-reset">Salvar minha senha e entrar</button>
+          </div>
+        </div>
+        <p class="login-note">Seu acesso é individual e ligado ao seu cadastro de profissional na loja: você vê somente os seus atendimentos, sem painel do dono, sem preços para editar, pagamentos ou configurações.</p>
+        <button class="login-back" type="button" data-action="emp-back">← Voltar à página da loja</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PAINEL INDIVIDUAL DO FUNCIONÁRIO ================= -->
+<section class="view" id="view-employee">
+  <div id="employee-body"></div>
 </section>
 
 <!-- ================= CRIAÇÃO DA CONTA DO PROPRIETÁRIO =================
@@ -5086,6 +5211,8 @@ function renderBarberTenant(body,b,th,demo,inactive){
     +bbIcon("calendar",26)+'Sou Cliente<span class="bb-arrow" aria-hidden="true">→</span></button>'
     +'<button class="bb-btn bb-btn-owner" type="button" data-action="tenant-owner">'
     +bbIcon("user",26)+'Sou Dono<span class="bb-arrow" aria-hidden="true">→</span></button>'
+    +'<button class="bb-btn bb-btn-owner" type="button" data-action="tenant-employee">'
+    +bbIcon("calendar",26)+'Sou Funcionário<span class="bb-arrow" aria-hidden="true">→</span></button>'
     +'</div>'
     +'</div>'
     +'<div class="bb-benefits">'
@@ -5691,6 +5818,14 @@ function slApplyProRow(p,row,catDef,idx){
       p.email=dbEmail;
     }
   }
+  if(row.access_status!==undefined){
+    p.accessStatus=row.access_status||"none";
+    p.accessPermissions=row.access_permissions||p.accessPermissions;
+    p.userId=row.user_id||null;
+    p.invitedAt=row.invited_at||null;
+    p.inviteSentAt=row.invite_sent_at||null;
+    p.accessCloudPending=false;
+  }
   p.spec=parsed.spec||(catDef?catDef.specs[idx%catDef.specs.length]:"Profissional");
   if(parsed.atendimentos)p.atendimentos=parsed.atendimentos;
   if(parsed.serviceNames)p.serviceNames=parsed.serviceNames;
@@ -6039,6 +6174,8 @@ function renderSalonTenant(body,b,th,demo,inactive){
     +slIcon("user",26)+'Sou Cliente<span class="sl-arrow" aria-hidden="true">→</span></button>'
     +'<button class="sl-btn sl-btn-owner" type="button" data-action="tenant-owner">'
     +slIcon("store",26)+'Sou Dono<span class="sl-arrow" aria-hidden="true">→</span></button>'
+    +'<button class="sl-btn sl-btn-owner" type="button" data-action="tenant-employee">'
+    +slIcon("calendar",26)+'Sou Funcionário<span class="sl-arrow" aria-hidden="true">→</span></button>'
     +'</div>'
     +'<div class="sl-meta">'
     +(b.address?'<span>'+slIcon("pin",20)+esc(b.address)+'</span>':"")
@@ -6367,6 +6504,9 @@ function renderTenant(){
     +'<article class="tenant-card owner"><span class="tc-ic">'+tenantIcon("store")+'</span>'
     +'<h2>Sou Dono</h2><p>Acesse sua área administrativa e o painel da sua loja.</p>'
     +'<button class="btn tc-btn tc-btn-owner" type="button" data-action="tenant-owner">Fazer login →</button></article>'
+    +'<article class="tenant-card employee"><span class="tc-ic">'+tenantIcon("calendar")+'</span>'
+    +'<h2>Sou Funcionário</h2><p>Entre com seu e-mail e senha para ver só a sua agenda nesta loja.</p>'
+    +'<button class="btn tc-btn tc-btn-employee" type="button" data-action="tenant-employee">Entrar na minha agenda →</button></article>'
     +'</div>'
     +'<div class="tenant-benefits">'
     +th.benefits.map(function(label,i){
@@ -6437,12 +6577,751 @@ function tenantOwner(){
     return;
   }
   var acc=currentAccount();
+  if(acc&&acc.role==="employee"){
+    toast("Seu acesso é de funcionário: o painel do dono não abre com seu login. Você vê só a sua agenda.");
+    empRouteIfEmployee(acc);return;
+  }
   if(acc&&ownsBiz(b)){state.ownerBiz=b.id;openOwner();return}
   if(acc&&!ownsBiz(b)){
     toast("Você está logado em outra conta. Este painel é só do dono do "+b.name+".");
     openMyStores();return;
   }
   openLogin();
+}
+/* ================= Sou Funcionário (terceiro acesso) =================
+   Começando pelo Salão (cadastro do profissional no painel do dono),
+   com a base comum pronta para as outras categorias: página da loja
+   ganha Sou Funcionário, login individual e painel só com os
+   atendimentos daquele profissional, naquela loja.
+
+   MODELO: nenhum cadastro duplicado. O acesso mora no MESMO
+   professionals do profissional:
+     user_id (auth.users), access_status
+     ('none'|'invited'|'active'|'inactive'|'revoked'),
+     access_permissions jsonb {update_status, view_client_contact},
+     invited_at, invite_sent_at, access_updated_at.
+   O e-mail de notificações (professionals.email) é o e-mail de
+   acesso. O funcionário cria a própria senha pelo link de
+   convite/recuperação do Supabase Auth; senha nunca aparece nem é
+   guardada no painel do dono. Desativar/revogar não apaga o
+   profissional nem o histórico de atendimentos.
+
+   ESTADO REAL DO CONVITE: criar a conta do funcionário e mandar o
+   e-mail exige service_role (Edge Function) + SMTP/provedor de
+   e-mail, ainda NÃO conectados. Por isso o dono registra o convite
+   (access_status='invited') e a tela diz exatamente isso; o front
+   tenta POST /functions/v1/invite-employee e só marca
+   invite_sent_at se a função responder que enviou. Sem fingir envio.
+
+   SQL PENDENTE no Supabase (rodar uma vez no SQL Editor; sem ele o
+   banco recusa as colunas/funções e as telas avisam o estado real):
+
+   alter table public.professionals
+     add column if not exists user_id uuid references auth.users(id) on delete set null,
+     add column if not exists access_status text not null default 'none'
+       check (access_status in ('none','invited','active','inactive','revoked')),
+     add column if not exists access_permissions jsonb not null
+       default '{"update_status":true,"view_client_contact":true}'::jsonb,
+     add column if not exists invited_at timestamptz,
+     add column if not exists invite_sent_at timestamptz,
+     add column if not exists access_updated_at timestamptz;
+   create unique index if not exists professionals_user_id_key
+     on public.professionals (user_id) where user_id is not null;
+   create index if not exists professionals_access_email_idx
+     on public.professionals (business_id, lower(email))
+     where email is not null;
+
+   -- status "em atendimento" do funcionário (os demais já existem):
+   -- confira o nome da constraint atual antes; o bloco abaixo troca
+   -- a constraint de status incluindo 'in_service' sem perder dados.
+   do $$
+   declare c text;
+   begin
+     select conname into c from pg_constraint
+      where conrelid='public.bookings'::regclass and contype='c'
+        and pg_get_constraintdef(oid) ilike '%status%';
+     if c is not null then
+       execute 'alter table public.bookings drop constraint '||quote_ident(c);
+     end if;
+   end $$;
+   alter table public.bookings add constraint bookings_status_check
+     check (status in ('pending','confirmed','in_service','completed','cancelled','no_show'));
+
+   -- funcionário lê só o próprio cadastro de profissional:
+   drop policy if exists "professionals funcionario le o proprio" on public.professionals;
+   create policy "professionals funcionario le o proprio"
+     on public.professionals for select to authenticated
+     using (user_id = auth.uid());
+   -- funcionário lê só a loja dele (nome/endereço/horário):
+   drop policy if exists "businesses funcionario le a sua" on public.businesses;
+   create policy "businesses funcionario le a sua"
+     on public.businesses for select to authenticated
+     using (exists (select 1 from public.professionals p
+                     where p.business_id = businesses.id
+                       and p.user_id = auth.uid()
+                       and p.access_status = 'active'));
+   -- funcionário lê só os serviços vinculados a ele:
+   drop policy if exists "services funcionario le os dele" on public.services;
+   create policy "services funcionario le os dele"
+     on public.services for select to authenticated
+     using (exists (select 1 from public.professional_services ps
+                      join public.professionals p on p.id = ps.professional_id
+                     where ps.service_id = services.id
+                       and p.user_id = auth.uid()
+                       and p.access_status = 'active'));
+   drop policy if exists "professional_services funcionario le" on public.professional_services;
+   create policy "professional_services funcionario le"
+     on public.professional_services for select to authenticated
+     using (exists (select 1 from public.professionals p
+                     where p.id = professional_services.professional_id
+                       and p.user_id = auth.uid()
+                       and p.access_status = 'active'));
+   -- funcionário NÃO lê bookings direto (sem policy de select para
+   -- ele): a agenda dele vem só da função employee_my_bookings,
+   -- que filtra professional_id + business_id do vínculo e OMITE o
+   -- telefone da cliente no servidor quando o dono não liberou
+   -- view_client_contact. Sem policy de update direto também:
+   -- status muda só pela função de status, com as mesmas validações.
+   create or replace function public.employee_my_bookings()
+   returns table (id uuid, business_id uuid, professional_id uuid,
+     client_name text, client_phone text, service_name text,
+     starts_at timestamptz, ends_at timestamptz,
+     price_cents int, status text)
+   language sql security definer set search_path = public stable as $$
+     select bk.id, bk.business_id, bk.professional_id, bk.client_name,
+       case when coalesce((p.access_permissions->>'view_client_contact')::boolean, true)
+            then bk.client_phone else null end,
+       sv.name, bk.starts_at, bk.ends_at, bk.price_cents, bk.status
+       from public.bookings bk
+       join public.professionals p
+         on p.id = bk.professional_id
+        and p.business_id = bk.business_id
+        and p.user_id = auth.uid()
+        and p.access_status = 'active'
+       left join public.services sv on sv.id = bk.service_id
+      order by bk.starts_at asc;
+   $$;
+   revoke all on function public.employee_my_bookings() from public;
+   grant execute on function public.employee_my_bookings() to authenticated;
+
+   create or replace function public.employee_claim_access()
+   returns jsonb language plpgsql security definer
+   set search_path = public as $$
+   declare v_uid uuid := auth.uid(); v_email text; v_pro record;
+   begin
+     if v_uid is null then raise exception 'sem_sessao'; end if;
+     select lower(email) into v_email from auth.users where id = v_uid;
+     select * into v_pro from public.professionals
+      where user_id = v_uid limit 1;
+     if not found then
+       select * into v_pro from public.professionals
+        where lower(email) = v_email
+          and access_status in ('invited','active')
+          and user_id is null
+        order by access_updated_at desc nulls last limit 1;
+       if found then
+         update public.professionals
+            set user_id = v_uid, access_status = 'active',
+                access_updated_at = now()
+          where id = v_pro.id returning * into v_pro;
+       end if;
+     end if;
+     if v_pro.id is null then return null; end if;
+     return jsonb_build_object(
+       'professional_id', v_pro.id, 'business_id', v_pro.business_id,
+       'name', v_pro.name, 'specialty', v_pro.specialty,
+       'email', v_pro.email, 'photo_url', v_pro.photo_url,
+       'access_status', v_pro.access_status,
+       'access_permissions', v_pro.access_permissions);
+   end $$;
+   revoke all on function public.employee_claim_access() from public;
+   grant execute on function public.employee_claim_access() to authenticated;
+
+   create or replace function public.employee_update_booking_status(
+     p_booking_id uuid, p_status text)
+   returns jsonb language plpgsql security definer
+   set search_path = public as $$
+   declare v_pro record; v_bk record;
+   begin
+     if p_status not in ('confirmed','in_service','completed') then
+       raise exception 'status_invalido';
+     end if;
+     select p.* into v_pro from public.professionals p
+      where p.user_id = auth.uid() and p.access_status = 'active' limit 1;
+     if not found then raise exception 'acesso_inativo'; end if;
+     if coalesce((v_pro.access_permissions->>'update_status')::boolean, true) = false then
+       raise exception 'sem_permissao';
+     end if;
+     update public.bookings
+        set status = p_status
+      where id = p_booking_id
+        and professional_id = v_pro.id
+        and business_id = v_pro.business_id
+        and status not in ('cancelled','no_show','completed')
+      returning * into v_bk;
+     if not found then raise exception 'atendimento_nao_encontrado'; end if;
+     return jsonb_build_object('id', v_bk.id, 'status', v_bk.status);
+   end $$;
+   revoke all on function public.employee_update_booking_status(uuid,text) from public;
+   grant execute on function public.employee_update_booking_status(uuid,text) to authenticated;
+
+   EDGE FUNCTION PENDENTE (supabase/functions/invite-employee/index.ts,
+   deploy + SMTP do Auth conectados pelo dono): valida que quem chama
+   é o dono da loja do profissional, chama
+   supabase.auth.admin.inviteUserByEmail(email, {redirectTo}) com a
+   service_role (só nas variáveis da função) e grava invite_sent_at +
+   user_id quando a conta nasce. Sem ela, nenhum e-mail de convite sai.
+   ================= fim do SQL do Sou Funcionário ================= */
+var EMP={intent:false,link:null,biz:null,bookings:[],services:[],tab:"hoje",
+  loading:false,error:"",busyId:null};
+function empPerms(p){
+  var raw=(p&&(p.accessPermissions||p.access_permissions))||{};
+  if(typeof raw==="string"){try{raw=JSON.parse(raw)}catch(e){raw={}}}
+  return {update_status:raw.update_status!==false,
+    view_client_contact:raw.view_client_contact!==false};
+}
+function empAccessStatus(p){
+  var s=p&&(p.accessStatus||p.access_status);
+  return ["invited","active","inactive","revoked"].indexOf(s)>-1?s:"none";
+}
+function empStatusLabel(s){
+  return {none:"Sem acesso",invited:"Convite registrado",active:"Acesso ativo",
+    inactive:"Acesso inativo",revoked:"Acesso revogado"}[s]||"Sem acesso";
+}
+function empChipClass(s){
+  return s==="active"?"on":s==="invited"?"wait":s==="revoked"?"rev":"off";
+}
+function empChipHTML(p){
+  var s=empAccessStatus(p);
+  return '<span class="emp-chip '+empChipClass(s)+'">Funcionário: '+empStatusLabel(s)+'</span>'
+    +(p&&p.accessCloudPending?' <span class="emp-chip wait">acesso aguardando SQL</span>':"");
+}
+function empInviteStateText(p){
+  var s=empAccessStatus(p);
+  if(s==="none")return "Ainda sem acesso de funcionário. Ative abaixo para ela entrar com o e-mail de notificações e ver só a própria agenda.";
+  if(s==="invited")return (p.inviteSentAt||p.invite_sent_at)
+    ?"Convite enviado para "+esc(p.email||"")+". Ela cria a própria senha pelo link do e-mail — você nunca vê a senha."
+    :"Convite registrado para "+esc(p.email||"")+", mas o e-mail ainda NÃO foi enviado: falta conectar o envio (Edge Function + SMTP) no Supabase. Assim que conectar, use Reenviar convite. Não conte com ela recebendo sozinho por enquanto.";
+  if(s==="active")return "Acesso ativo para "+esc(p.email||"")+". Ela entra em Sou Funcionário na página da loja e vê só os atendimentos dela.";
+  if(s==="inactive")return "Acesso desativado: ela não entra mais, mas o cadastro e o histórico de atendimentos continuam guardados.";
+  return "Acesso revogado: ela não entra mais. Para voltar, crie um novo convite. O histórico continua guardado.";
+}
+/* bloco do dono dentro do cadastro da profissional (salão primeiro) */
+function empAccessFormHTML(b,p){
+  var s=empAccessStatus(p),perms=empPerms(p);
+  var has=p&&s!=="none";
+  return '<section class="sf-emp-access" aria-label="Acesso do funcionário">'
+    +'<h4>Acesso do funcionário</h4>'
+    +'<p class="sf-ps-sub">Mesmo cadastro, sem duplicar: o e-mail de notificações acima vira o '
+    +'e-mail de acesso dela. Ela cria a própria senha pelo convite — nenhuma senha aparece aqui. '
+    +'Ela vê só a agenda dela nesta loja, sem painel do dono, sem editar preços, pagamentos ou configurações.</p>'
+    +(p?'<p>'+empChipHTML(p)+'</p><p class="sl-form-note">'+empInviteStateText(p)+'</p>':"")
+    +'<label class="checkline"><input type="checkbox" id="sf-emp-create"'
+    +(has?" checked":"")+'> Criar acesso do funcionário'
+    +'<small>Exige o e-mail de notificações preenchido acima. Ao salvar, o convite fica registrado '
+    +'para esse e-mail (o envio do e-mail depende do provedor ainda não conectado — a tela avisa o estado real).</small></label>'
+    +'<label class="checkline"><input type="checkbox" id="sf-emp-perm-status"'
+    +(perms.update_status?" checked":"")+'> Pode atualizar o status do atendimento'
+    +'<small>Aguardando → em atendimento → concluído, só nos atendimentos dela.</small></label>'
+    +'<label class="checkline"><input type="checkbox" id="sf-emp-perm-contact"'
+    +(perms.view_client_contact?" checked":"")+'> Pode ver o telefone da cliente'
+    +'<small>Sem isso, ela vê nome, serviço, horário e valor, mas não o telefone.</small></label>'
+    +(p&&p.cloudId&&has
+      ?'<div class="emp-owner-actions">'
+       +'<button class="sbtn ghost small" type="button" data-action="emp-owner-resend" data-arg="'+esc(p.cloudId)+'">Reenviar convite</button>'
+       +(s==="active"
+         ?'<button class="sbtn ghost small" type="button" data-action="emp-owner-deactivate" data-arg="'+esc(p.cloudId)+'">Desativar acesso</button>'
+         :'<button class="sbtn ghost small" type="button" data-action="emp-owner-activate" data-arg="'+esc(p.cloudId)+'">Ativar acesso</button>')
+       +(s!=="revoked"
+         ?'<button class="sbtn danger small" type="button" data-action="emp-owner-revoke" data-arg="'+esc(p.cloudId)+'">Revogar acesso</button>'
+         :"")
+       +'</div>'
+      :"")
+    +'</section>';
+}
+/* lê o bloco do formulário e aplica no cadastro (sem gravar ainda) */
+function empApplyAccessForm(p){
+  var createEl=$("sf-emp-create");
+  if(!createEl)return {changed:false};
+  var want=createEl.checked;
+  var before=empAccessStatus(p);
+  p.accessPermissions={
+    update_status:!!($("sf-emp-perm-status")&&$("sf-emp-perm-status").checked),
+    view_client_contact:!!($("sf-emp-perm-contact")&&$("sf-emp-perm-contact").checked)};
+  if(want&&before==="none"){p.accessStatus="invited";p.invitedAt=new Date().toISOString()}
+  if(want&&(before==="inactive"||before==="revoked")){
+    p.accessStatus=p.userId?"active":"invited";
+    if(p.accessStatus==="invited")p.invitedAt=new Date().toISOString();
+  }
+  if(!want&&before!=="none")p.accessStatus="inactive";
+  return {changed:true,want:want,before:before,
+    invite:p.accessStatus==="invited"&&(before!=="invited")};
+}
+function empIsMissingAccessColumn(err){
+  var m=String((err&&err.message)||""),c=String((err&&err.code)||"");
+  return (c==="PGRST204"||c==="42703"||/schema cache/i.test(m))
+    &&/access_|user_id|invited_at|invite_sent_at/i.test(m);
+}
+/* tenta enviar o convite pela Edge Function; sem ela/SMTP, devolve
+   false e a tela mantém o estado honesto "registrado, não enviado" */
+async function empTrySendInvite(b,p){
+  try{
+    var res=await cloudFetch("/functions/v1/invite-employee",
+      {method:"POST",body:{professional_id:p.cloudId,business_id:b.cloudId||b.id,
+        email:proEmailNorm(p.email)}});
+    if(res&&(res.sent||res.invite_sent_at)){
+      p.inviteSentAt=res.invite_sent_at||new Date().toISOString();
+      return true;
+    }
+    return false;
+  }catch(e){return false}
+}
+/* grava status/permissões do acesso no mesmo professionals */
+async function cloudSyncEmployeeAccess(b,p,opts){
+  opts=opts||{};
+  if(!b||!b.cloud||!p||!p.cloudId||typeof CLOUD==="undefined"||!CLOUD.session)
+    return {ok:false,reason:"local"};
+  var payload={access_status:empAccessStatus(p),
+    access_permissions:empPerms(p),
+    access_updated_at:new Date().toISOString()};
+  if(p.invitedAt)payload.invited_at=p.invitedAt;
+  try{
+    await cloudFetch("/rest/v1/professionals?id=eq."+p.cloudId,
+      {method:"PATCH",prefer:"return=representation",body:payload});
+    p.accessCloudPending=false;
+  }catch(e){
+    if(empIsMissingAccessColumn(e)){
+      p.accessCloudPending=true;
+      return {ok:false,reason:"sql",error:e};
+    }
+    return {ok:false,reason:"error",error:e};
+  }
+  var sent=false;
+  if(opts.invite&&empAccessStatus(p)==="invited")
+    sent=await empTrySendInvite(b,p);
+  return {ok:true,sent:sent};
+}
+function empAccessToast(b,p,result,opts){
+  opts=opts||{};
+  if(result&&result.reason==="sql"){
+    toast("Acesso registrado neste aparelho, mas ainda falta o SQL do Sou Funcionário no Supabase para gravar na nuvem. Nenhum convite foi enviado.");
+    return;
+  }
+  if(result&&!result.ok){
+    toast("Não consegui gravar o acesso do funcionário na nuvem: "
+      +cloudFriendlyError(result.error));
+    return;
+  }
+  var s=empAccessStatus(p);
+  if(s==="invited")toast(result&&result.sent
+    ?"Convite enviado para "+p.email+". Ela cria a própria senha pelo link do e-mail."
+    :"Convite registrado para "+p.email+", mas o e-mail ainda não foi enviado (envio não conectado no Supabase). Use Reenviar convite depois de conectar.");
+  else if(s==="active")toast("Acesso do funcionário ativo para "+(p.email||p.name)+".");
+  else if(s==="inactive")toast("Acesso desativado. Cadastro e histórico de "+p.name+" continuam guardados.");
+  else if(s==="revoked")toast("Acesso revogado. Cadastro e histórico de "+p.name+" continuam guardados.");
+  else toast("Permissões do acesso atualizadas.");
+}
+/* ações do dono nos cards/formulário: ativar, desativar, revogar,
+   reenviar — nunca apaga profissional nem histórico */
+async function empOwnerAction(action,cloudId){
+  var b=bizById(state.ownerBiz);
+  if(!b||!ownsBiz(b)){toast("Só o dono desta loja gerencia acessos de funcionário.");return}
+  var p=(b.pros||[]).filter(function(x){return String(x.cloudId||"")===String(cloudId)})[0];
+  if(!p){toast("Profissional não encontrada nesta loja.");return}
+  var invite=false;
+  if(action==="emp-owner-resend"){
+    if(!proEmailNorm(p.email)){toast("Cadastre o e-mail de notificações dela primeiro: ele é o e-mail de acesso.");return}
+    if(empAccessStatus(p)==="none"||empAccessStatus(p)==="revoked"
+       ||empAccessStatus(p)==="inactive"){
+      p.accessStatus=p.userId?"active":"invited";
+      p.invitedAt=new Date().toISOString();
+    }
+    invite=empAccessStatus(p)==="invited";
+  }else if(action==="emp-owner-activate"){
+    p.accessStatus=p.userId?"active":"invited";
+    if(p.accessStatus==="invited"){p.invitedAt=new Date().toISOString();invite=true}
+  }else if(action==="emp-owner-deactivate"){
+    p.accessStatus="inactive";
+  }else if(action==="emp-owner-revoke"){
+    p.accessStatus="revoked";
+  }else return;
+  var result=await cloudSyncEmployeeAccess(b,p,{invite:invite});
+  if(typeof gxSaveNow==="function")gxSaveNow();
+  empAccessToast(b,p,result,{invite:invite});
+  if(state.mode==="owner"&&$("view-owner").classList.contains("active"))renderOwner();
+}
+/* ----- entrada do funcionário ----- */
+function tenantEmployee(){
+  var b=tenantBiz();if(!b)return;
+  if(bizIsExample(b)){
+    openModal("Site de demonstração",
+      "Este é um negócio de exemplo, sem funcionários de verdade. Numa loja real, o dono cria o acesso no cadastro do profissional e ele entra por aqui para ver só a própria agenda.",
+      "Cadastrar minha loja",function(){clearTenant();openSignup()});
+    return;
+  }
+  EMP.intent=true;
+  if(CLOUD.session&&CLOUD.user&&EMP.link
+     &&String(EMP.link.business_id)===String(b.cloudId||b.id)){
+    openEmployeePanel();return;
+  }
+  openEmployeeLogin();
+}
+function openEmployeeLogin(){
+  EMP.intent=true;
+  var b=tenantBiz();
+  var sub=$("emp-login-sub");
+  if(sub)sub.textContent=b&&!bizIsExample(b)
+    ?"Entre com o e-mail do seu convite e a senha que você mesmo criou para ver só a sua agenda no "+b.name+"."
+    :"Entre com o e-mail do seu convite e a senha que você mesmo criou para ver só a sua agenda.";
+  setAccent(null);showView("employee-login");
+  var em=$("emp-login-email");
+  if(em)setTimeout(function(){em.focus()},60);
+}
+/* vínculo do usuário logado com o cadastro de profissional:
+   RPC de claim (liga pelo e-mail do convite no primeiro acesso) e,
+   de reserva, leitura do próprio professionals por user_id */
+async function empFindLink(user){
+  if(!user||!CLOUD.session)return null;
+  try{
+    var claimed=await cloudFetch("/rest/v1/rpc/employee_claim_access",
+      {method:"POST",body:{}});
+    if(claimed&&claimed.professional_id)return claimed;
+    if(claimed===null)return null;
+  }catch(e){/* SQL/função ainda não rodado: tenta a leitura direta */}
+  try{
+    var rows=await cloudFetch("/rest/v1/professionals?user_id=eq."
+      +encodeURIComponent(user.id)
+      +"&select=id,business_id,name,specialty,email,photo_url,access_status,access_permissions&limit=1")||[];
+    var r=rows[0];
+    if(r)return {professional_id:r.id,business_id:r.business_id,name:r.name,
+      specialty:r.specialty,email:r.email,photo_url:r.photo_url,
+      access_status:r.access_status,access_permissions:r.access_permissions};
+  }catch(e){}
+  return null;
+}
+function empMirrorAccount(user,link){
+  var acc=accountById(user.id);
+  if(!acc){
+    acc={id:user.id,name:(link&&link.name)||(user.email||"").split("@")[0],
+      email:user.email,phone:"",role:"employee",createdAt:authToday(),
+      trialUsed:false,cloud:true};
+    AUTH.accounts.push(acc);
+  }else if(acc.role!=="admin"&&!BUSINESSES.some(function(b){return b.ownerId===acc.id})){
+    acc.role="employee";
+  }
+  AUTH.session=acc.id;
+  return acc;
+}
+/* funcionário logado (por qualquer porta) vai para a agenda dele,
+   nunca para Minhas lojas/painel do dono */
+function empRouteIfEmployee(acc){
+  if(!acc||acc.role!=="employee"||!EMP.link)return false;
+  if(EMP.link.access_status==="active"){openEmployeePanel();return true}
+  openEmployeeLogin();
+  cloudMsg("emp-login-msg","Seu acesso está "
+    +empStatusLabel(EMP.link.access_status).toLowerCase()
+    +". Fale com o dono da loja para ativar — seu histórico continua guardado.","err");
+  return true;
+}
+async function submitEmployeeLogin(e){
+  if(e)e.preventDefault();
+  var email=$("emp-login-email").value.trim().toLowerCase();
+  var pass=$("emp-login-pass").value;
+  var okEmail=validEmail(email);
+  $("e-emp-email").classList.toggle("show",!okEmail);
+  $("e-emp-pass").classList.toggle("show",pass.length<1);
+  cloudMsg("emp-login-msg","");
+  if(!okEmail||pass.length<1){toast("Confira o e-mail e a senha");return}
+  cloudBusy("emp-login-submit",true,"Entrando…");
+  try{
+    var data=await cloudFetch("/auth/v1/token?grant_type=password",
+      {method:"POST",body:{email:email,password:pass}});
+    cloudSaveSession(data);CLOUD.user=data.user;
+    var link=await empFindLink(data.user);
+    $("emp-login-pass").value="";
+    if(!link){
+      cloudMsg("emp-login-msg",
+        "Você entrou, mas este e-mail ainda não está ligado a um cadastro de funcionário. "
+        +"Peça ao dono para criar seu acesso no seu cadastro de profissional, com este mesmo e-mail, "
+        +"e reenviar o convite. Se o acesso foi criado agora, pode faltar ativar o vínculo no servidor (SQL do Sou Funcionário).","err");
+      toast("Este e-mail ainda não tem acesso de funcionário vinculado.");
+      return;
+    }
+    EMP.link=link;
+    empMirrorAccount(data.user,link);authSave();
+    if(link.access_status!=="active"){
+      cloudMsg("emp-login-msg",
+        "Seu acesso está "+empStatusLabel(link.access_status).toLowerCase()
+        +". Fale com o dono da loja para ativar — seu histórico continua guardado.","err");
+      toast("Acesso de funcionário não está ativo.");
+      return;
+    }
+    var tb=tenantBiz();
+    if(tb&&!bizIsExample(tb)
+       &&String(link.business_id)!==String(tb.cloudId||tb.id)){
+      cloudMsg("emp-login-msg",
+        "Seu acesso é de outra loja, não do "+tb.name+". Abra o link da sua loja e entre por Sou Funcionário lá.","err");
+      toast("Este acesso pertence a outra loja.");
+      return;
+    }
+    await openEmployeePanel();
+    toast("Bem-vindo(a), "+String(link.name||"").split(" ")[0]+"! Esta é só a sua agenda.");
+  }catch(err){
+    var text=cloudFriendlyError(err);
+    $("e-emp-pass").textContent=text;
+    $("e-emp-pass").classList.add("show");
+    cloudMsg("emp-login-msg",text,"err");
+    toast(text);
+  }finally{
+    cloudBusy("emp-login-submit",false);
+  }
+}
+function empForgot(){
+  var box=$("emp-recovery-box");
+  box.hidden=!box.hidden;
+  if(!box.hidden){
+    var em=$("emp-login-email").value.trim();
+    if(em)$("emp-recovery-email").value=em;
+    setTimeout(function(){$("emp-recovery-email").focus()},60);
+  }
+}
+async function empRecoverySend(){
+  var email=$("emp-recovery-email").value.trim().toLowerCase();
+  var okEmail=validEmail(email);
+  $("e-emp-recovery-email").classList.toggle("show",!okEmail);
+  if(!okEmail){toast("Informe um e-mail válido.");return}
+  cloudBusy("emp-recovery-send",true,"Enviando…");
+  try{
+    await cloudFetch("/auth/v1/recover",{method:"POST",body:{email:email}});
+    cloudMsg("emp-login-msg",
+      "Se o dono já criou seu acesso com "+email+", você recebe um link para criar ou trocar sua senha. "
+      +"Confira a caixa de entrada e o spam. Se não chegar, o envio de e-mail pode ainda não estar conectado: peça ao dono para reenviar o convite.","ok");
+    toast("Link solicitado (se o acesso existir).");
+  }catch(err){
+    var text=cloudFriendlyError(err);
+    cloudMsg("emp-login-msg",text,"err");toast(text);
+  }finally{
+    cloudBusy("emp-recovery-send",false);
+  }
+}
+async function empRecoveryReset(){
+  var pass=$("emp-new-pass").value;
+  var okPass=pass.length>=8&&/[A-Za-zÀ-ÿ]/.test(pass)&&/\d/.test(pass);
+  $("e-emp-new-pass").classList.toggle("show",!okPass);
+  if(!okPass){toast("A senha precisa de pelo menos 8 caracteres, com letra e número.");return}
+  if(!CLOUD.session||!CLOUD.session.access_token){
+    cloudMsg("emp-login-msg","Abra primeiro o link que chegou no seu e-mail — é ele que autoriza criar sua senha.","err");
+    toast("Abra o link do seu e-mail primeiro.");
+    return;
+  }
+  cloudBusy("emp-recovery-reset",true,"Salvando…");
+  try{
+    var user=await cloudFetch("/auth/v1/user",{method:"PUT",body:{password:pass}});
+    CLOUD.user=user;CLOUD.recovery=false;
+    var link=await empFindLink(user);
+    $("emp-new-pass").value="";
+    if(!link||link.access_status!=="active"){
+      cloudMsg("emp-login-msg",
+        "Senha salva, mas seu acesso de funcionário ainda não está ativo/vinculado. Fale com o dono da loja.","err");
+      return;
+    }
+    EMP.link=link;empMirrorAccount(user,link);authSave();
+    await openEmployeePanel();
+    toast("Senha criada. Você já está na sua agenda.");
+  }catch(err){
+    var text=cloudFriendlyError(err);
+    cloudMsg("emp-login-msg",text,"err");toast(text);
+  }finally{
+    cloudBusy("emp-recovery-reset",false);
+  }
+}
+/* ----- painel individual: só loja dele + atendimentos dele ----- */
+async function empLoadData(){
+  var link=EMP.link;
+  EMP.loading=true;EMP.error="";
+  try{
+    var bizRows=await cloudFetch("/rest/v1/businesses?id=eq."+link.business_id
+      +"&select=id,category,name,slug,address,whatsapp,photo_url&limit=1")||[];
+    EMP.biz=bizRows[0]||{id:link.business_id,name:"Minha loja"};
+    /* agenda só pela função no servidor: ela filtra o vínculo
+       (profissional + loja) e omite o telefone da cliente quando o
+       dono não liberou — o telefone nem chega neste navegador */
+    var rows=await cloudFetch("/rest/v1/rpc/employee_my_bookings",
+      {method:"POST",body:{}})||[];
+    EMP.bookings=rows.filter(function(r){
+      return String(r.professional_id)===String(link.professional_id)
+        &&String(r.business_id)===String(link.business_id)
+        &&!/^Bloqueio\s—/.test(r.client_name||"")}).map(function(r){
+      var sp=cloudSPParts(r.starts_at);
+      return {id:r.id,cloudId:r.id,date:sp.date,time:sp.time,
+        dur:Math.max(1,Math.round((Date.parse(r.ends_at)-Date.parse(r.starts_at))/60000)),
+        client:r.client_name,phone:r.client_phone||"",
+        service:r.service_name||"Serviço",
+        price:(r.price_cents||0)/100,
+        status:cloudStatusToUI(r.status),dbStatus:r.status};
+    });
+    try{
+      var links=await cloudFetch("/rest/v1/professional_services?professional_id=eq."
+        +link.professional_id+"&select=service_id")||[];
+      var ids=links.map(function(x){return x.service_id});
+      EMP.services=[];
+      if(ids.length){
+        EMP.services=await cloudFetch("/rest/v1/services?id=in.("+ids.join(",")
+          +")&business_id=eq."+link.business_id
+          +"&select=id,name,price_cents,duration_minutes,is_active&order=name.asc")||[];
+      }
+    }catch(e){EMP.services=[]}
+  }catch(e){
+    EMP.error=cloudFriendlyError(e);
+    EMP.bookings=EMP.bookings||[];
+  }finally{EMP.loading=false}
+}
+async function openEmployeePanel(){
+  if(!EMP.link||EMP.link.access_status!=="active"){
+    openEmployeeLogin();return;
+  }
+  EMP.intent=true;
+  setMode("client");setAccent(null);
+  renderEmployee();showView("employee");
+  await empLoadData();
+  if($("view-employee").classList.contains("active"))renderEmployee();
+}
+function empBkStatus(bk){
+  if(bk.dbStatus==="in_service"||bk.status==="Em atendimento")
+    return {label:"Em atendimento",cls:"doing"};
+  if(bk.dbStatus==="completed"||bk.status==="Finalizado")
+    return {label:"Concluído",cls:"done"};
+  if(bk.dbStatus==="cancelled"||bk.status==="Cancelado")
+    return {label:"Cancelado",cls:"canc"};
+  if(bk.dbStatus==="no_show"||bk.status==="Não compareceu")
+    return {label:"Não compareceu",cls:"canc"};
+  return {label:"Aguardando",cls:""};
+}
+function empBkCardHTML(bk,perms){
+  var st=empBkStatus(bk);
+  var end=pad(Math.floor((toMin(bk.time)+bk.dur)/60))+":"+pad((toMin(bk.time)+bk.dur)%60);
+  var canAct=perms.update_status
+    &&["cancelled","no_show","completed"].indexOf(bk.dbStatus)===-1;
+  var actions="";
+  if(canAct){
+    if(bk.dbStatus==="in_service"){
+      actions='<button type="button" data-action="emp-status" data-arg="'+bk.id+'|completed"'
+        +(EMP.busyId===bk.id?" disabled":"")+'>Concluir atendimento</button>'
+        +'<button class="ghost" type="button" data-action="emp-status" data-arg="'+bk.id+'|confirmed"'
+        +(EMP.busyId===bk.id?" disabled":"")+'>Voltar para aguardando</button>';
+    }else{
+      actions='<button type="button" data-action="emp-status" data-arg="'+bk.id+'|in_service"'
+        +(EMP.busyId===bk.id?" disabled":"")+'>Iniciar atendimento</button>'
+        +'<button class="ghost" type="button" data-action="emp-status" data-arg="'+bk.id+'|completed"'
+        +(EMP.busyId===bk.id?" disabled":"")+'>Concluir</button>';
+    }
+    actions='<div class="emp-actions">'+actions+'</div>';
+  }
+  return '<article class="emp-card"><div class="emp-time"><b>'+esc(bk.time)+'</b>'
+    +'<span>até '+esc(end)+'</span></div>'
+    +'<div class="grow"><h3>'+esc(bk.client)+'</h3>'
+    +'<p>'+esc(bk.service)+' · '+durLabel(bk.dur)
+    +(perms.view_client_contact&&bk.phone?'<br>Telefone: '+esc(bk.phone):"")
+    +'</p>'+actions+'</div>'
+    +'<div style="text-align:right"><span class="emp-status '+st.cls+'">'+st.label+'</span>'
+    +'<div class="emp-val" style="margin-top:8px">'+money(bk.price)+'</div></div></article>';
+}
+function renderEmployee(){
+  var body=$("employee-body");if(!body)return;
+  var link=EMP.link||{},biz=EMP.biz||{};
+  var perms=empPerms(link);
+  var today=iso(new Date());
+  var mine=(EMP.bookings||[]).slice().sort(function(a,c){
+    return (a.date+a.time)<(c.date+c.time)?-1:1});
+  var todayList=mine.filter(function(x){return x.date===today});
+  var upcoming=mine.filter(function(x){return x.date>today
+    &&["cancelled","no_show"].indexOf(x.dbStatus)===-1});
+  var history=mine.filter(function(x){return x.date<today
+    ||["completed","cancelled","no_show"].indexOf(x.dbStatus)>-1}).reverse();
+  var todayActive=todayList.filter(function(x){
+    return ["cancelled","no_show"].indexOf(x.dbStatus)===-1});
+  var todayTotal=todayActive.reduce(function(s,x){return s+x.price},0);
+  var tabs=[["hoje","Hoje"],["proximos","Próximos"],["historico","Histórico"],["servicos","Meus serviços"]];
+  var html='<div class="emp-wrap">'
+    +'<header class="emp-head">'+avaHTML(link.name||"Funcionário")
+    +'<div><h1>Olá, '+esc(String(link.name||"").split(" ")[0])+'!</h1>'
+    +'<p>'+esc(link.specialty||"Profissional")+' · '+esc(biz.name||"Minha loja")
+    +(biz.address?'<br>'+esc(biz.address):"")+'</p></div>'
+    +'<button class="emp-logout" type="button" data-action="logout">Sair</button></header>'
+    +'<div class="emp-stats">'
+    +'<div class="emp-stat"><b>'+todayActive.length+'</b><span>atendimentos hoje</span></div>'
+    +'<div class="emp-stat"><b>'+upcoming.length+'</b><span>próximos</span></div>'
+    +'<div class="emp-stat"><b>'+money(todayTotal)+'</b><span>valor de hoje</span></div></div>'
+    +'<nav class="emp-tabs" aria-label="Minha agenda">'
+    +tabs.map(function(t){
+      return '<button type="button" class="'+(EMP.tab===t[0]?"on":"")+'" data-action="emp-tab" data-arg="'+t[0]+'">'+t[1]+'</button>';
+    }).join("")+'</nav>';
+  if(EMP.loading&&!mine.length){
+    html+='<div class="emp-empty">Carregando sua agenda…</div>';
+  }else if(EMP.error&&!mine.length){
+    html+='<div class="emp-empty"><b>Não consegui carregar sua agenda agora.</b><br>'
+      +esc(EMP.error)+'<br><br><button class="btn btn-violet" type="button" data-action="emp-refresh">Tentar de novo</button></div>';
+  }else if(EMP.tab==="servicos"){
+    html+='<h2 class="emp-day">Serviços que você realiza</h2>'
+      +((EMP.services||[]).length
+        ?EMP.services.map(function(s){
+          return '<div class="emp-svc"><div class="grow"><h3>'+esc(s.name)+'</h3>'
+            +'<p>'+durLabel(s.duration_minutes||30)
+            +(s.is_active===false?" · desativado pelo dono":"")+'</p></div>'
+            +'<span class="emp-val">'+money((s.price_cents||0)/100)+'</span></div>';
+        }).join("")
+        :'<div class="emp-empty">Nenhum serviço vinculado ao seu cadastro ainda. '
+          +'Peça ao dono para cadastrar seus serviços no seu perfil.</div>')
+      +'<p class="emp-note">Preços e serviços são definidos pelo dono no cadastro. '
+      +'Aqui você só consulta — sem editar preço, cadastrar profissionais ou mexer em configurações.</p>';
+  }else{
+    var list=EMP.tab==="proximos"?upcoming:EMP.tab==="historico"?history:todayList;
+    if(!list.length){
+      html+='<div class="emp-empty"><b>'
+        +(EMP.tab==="hoje"?"Nenhum atendimento seu hoje."
+          :EMP.tab==="proximos"?"Nenhum atendimento futuro seu."
+          :"Nenhum atendimento no seu histórico ainda.")
+        +'</b><br>Quando um cliente agendar com você, aparece aqui automaticamente.</div>';
+    }else{
+      var lastDay="";
+      list.forEach(function(bk){
+        if(EMP.tab!=="hoje"&&bk.date!==lastDay){
+          lastDay=bk.date;
+          var label=fmtDate(bk.date);
+          html+='<h2 class="emp-day">'+esc(label.charAt(0).toUpperCase()+label.slice(1))+'</h2>';
+        }
+        html+=empBkCardHTML(bk,perms);
+      });
+    }
+    if(EMP.tab==="hoje")
+      html+='<p class="emp-note">Agenda só sua, nesta loja: cliente, serviço, horário e valor de cada atendimento'
+        +(perms.update_status?". Toque em Iniciar atendimento quando começar e em Concluir ao terminar.":".")
+        +' Novos agendamentos feitos com você aparecem aqui ao atualizar.</p>'
+        +'<div class="emp-actions"><button class="ghost" type="button" data-action="emp-refresh">Atualizar minha agenda</button></div>';
+  }
+  html+='</div>';
+  body.innerHTML=html;
+  document.title="Minha agenda — "+(biz.name||"AgendaFácil");
+}
+async function empSetStatus(bookingId,dbStatus){
+  var perms=empPerms(EMP.link);
+  if(!perms.update_status){toast("O dono não liberou atualizar status para você.");return}
+  var bk=(EMP.bookings||[]).filter(function(x){return x.id===bookingId})[0];
+  if(!bk)return;
+  EMP.busyId=bookingId;renderEmployee();
+  try{
+    await cloudFetch("/rest/v1/rpc/employee_update_booking_status",
+      {method:"POST",body:{p_booking_id:bookingId,p_status:dbStatus}});
+    bk.dbStatus=dbStatus;bk.status=cloudStatusToUI(dbStatus);
+    toast(dbStatus==="in_service"?"Atendimento iniciado."
+      :dbStatus==="completed"?"Atendimento concluído."
+      :"Atendimento voltou para aguardando.");
+  }catch(e){
+    toast("Não consegui atualizar o status: "+cloudFriendlyError(e)
+      +" Se o SQL do Sou Funcionário ainda não rodou, o servidor recusa mesmo.");
+  }finally{
+    EMP.busyId=null;renderEmployee();
+  }
 }
 function storeLinkBoxHTML(b,editable){
   var url=storePublicUrl(b);
@@ -6878,6 +7757,11 @@ function zeroPanelData(b,d,fresh){
 }
 function requireOwner(){
   var a=currentAccount();
+  if(a&&a.role==="employee"){
+    toast("Seu acesso é de funcionário: você vê só a sua agenda, sem painel do dono.");
+    if(typeof empRouteIfEmployee==="function")empRouteIfEmployee(a);
+    return null;
+  }
   if(a)return a;
   openLogin();
   toast("Entre com seu e-mail e senha para acessar o painel da sua loja.");
@@ -7166,6 +8050,10 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
         color:catDef.colors[i%catDef.colors.length],cloudId:p.id,
         /* só a leitura do dono traz email; a pública nem pede */
         email:p.email!==undefined?proEmailNorm(p.email):"",
+        accessStatus:p.access_status||"none",
+        accessPermissions:p.access_permissions||undefined,
+        userId:p.user_id||null,invitedAt:p.invited_at||null,
+        inviteSentAt:p.invite_sent_at||null,
         photo:cloudSafePhoto(p.photo_url)}});
   }
   /* loja já espelhada: só amarra os ids reais do banco nos serviços e
@@ -7186,6 +8074,14 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
           hit.emailCloudPending=false;
         hit.email=dbEmail;
       }
+    }
+    if(pr.access_status!==undefined){
+      hit.accessStatus=pr.access_status||"none";
+      hit.accessPermissions=pr.access_permissions||hit.accessPermissions;
+      hit.userId=pr.user_id||null;
+      hit.invitedAt=pr.invited_at||null;
+      hit.inviteSentAt=pr.invite_sent_at||null;
+      hit.accessCloudPending=false;
     }
     var dbProPhoto=cloudSafePhoto(pr.photo_url);
     if(dbProPhoto)hit.photo=dbProPhoto;
@@ -7286,6 +8182,17 @@ async function cloudAfterAuth(user,fallbackName){
   var acc=cloudMirrorAccount(profile,user);
   try{await cloudFetchMyBusinesses();CLOUD.error=null}
   catch(e){CLOUD.error=e}
+  /* terceiro acesso: se esta conta é funcionário vinculado e não é
+     dona de loja (ou entrou por Sou Funcionário), ela nunca abre
+     painel de dono — só a agenda individual dela */
+  try{
+    var empLink=await empFindLink(user);
+    if(empLink){
+      EMP.link=empLink;
+      var ownsAny=BUSINESSES.some(function(b){return b.ownerId===user.id});
+      if(profile.role!=="admin"&&(EMP.intent||!ownsAny))acc.role="employee";
+    }
+  }catch(e){}
   try{await cloudFetchMyBookings(true)}catch(e){}
   try{await cloudFetchMyNotifications(true)}catch(e){}
   authSave();
@@ -7409,7 +8316,8 @@ async function cloudInit(){
       cloudSaveSession({access_token:params.access_token,refresh_token:params.refresh_token,
         expires_at:params.expires_at?+params.expires_at:null,
         user:null});
-      CLOUD.recovery=params.type==="recovery";
+      CLOUD.recovery=params.type==="recovery"||params.type==="invite";
+      if(params.type==="invite")EMP.intent=true;
       try{history.replaceState(null,"",window.location.pathname+window.location.search)}catch(e){}
     }
   }
@@ -7419,9 +8327,17 @@ async function cloudInit(){
     if(user){
       await cloudAfterAuth(user);
       if(CLOUD.recovery){
-        setAccent(null);showView("login");
-        $("recovery-box").hidden=false;$("recovery-step2").hidden=false;
-        cloudMsg("login-cloud-msg","Link de recuperação confirmado. Defina sua nova senha abaixo.","ok");
+        var accNow=currentAccount();
+        if(accNow&&accNow.role==="employee"&&EMP.link){
+          /* convite/recuperação do funcionário: ele cria a própria senha */
+          setAccent(null);showView("employee-login");
+          $("emp-recovery-box").hidden=false;$("emp-recovery-step2").hidden=false;
+          cloudMsg("emp-login-msg","Convite confirmado. Crie sua senha abaixo para entrar na sua agenda.","ok");
+        }else{
+          setAccent(null);showView("login");
+          $("recovery-box").hidden=false;$("recovery-step2").hidden=false;
+          cloudMsg("login-cloud-msg","Link de recuperação confirmado. Defina sua nova senha abaixo.","ok");
+        }
       }
     }else if(AUTH.session){
       AUTH.session=null;authSave();
@@ -7460,6 +8376,7 @@ function openLogin(){
   if(a&&!a.cloud){AUTH.session=null;a=null}
   if(a){
     if(a.role==="admin"){openAdmin();return}
+    if(empRouteIfEmployee(a))return;
     if(routeAfterLogin(a))return;
     if(signupDraftFor(a)){openSignup();return}
     openMyStores();return;
@@ -7490,6 +8407,10 @@ async function submitLogin(e){
     var acc=await cloudAfterAuth(data.user);
     $("login-pass").value="";
     if(acc.role==="admin"){openAdmin();toast("Bem-vindo(a), administrador(a) do AgendaFácil.");return}
+    if(empRouteIfEmployee(acc)){
+      toast("Bem-vindo(a), "+acc.name.split(" ")[0]+"! Esta é só a sua agenda.");
+      return;
+    }
     if(routeAfterLogin(acc)){
       toast("Bem-vindo(a), "+acc.name.split(" ")[0]+"!");
       return;
@@ -7575,6 +8496,7 @@ async function recoveryReset(){
     $("recovery-box").hidden=true;$("recovery-step2").hidden=true;
     $("recovery-new-pass").value="";
     if(acc.role==="admin")openAdmin();
+    else if(empRouteIfEmployee(acc)){}
     else if(signupDraftFor(acc))openSignup();
     else openMyStores();
     toast("Senha atualizada. Você já está dentro da sua conta.");
@@ -7593,6 +8515,7 @@ async function logout(){
     if(CLOUD.session)await cloudFetch("/auth/v1/logout",{method:"POST",body:{}});
   }catch(e){}
   cloudSaveSession(null);CLOUD.user=null;CLOUD.profile=null;CLOUD.recovery=false;
+  EMP.intent=false;EMP.link=null;EMP.biz=null;EMP.bookings=[];EMP.services=[];EMP.tab="hoje";
   state.bookings=state.bookings.filter(function(x){return !x.cloudId});
   CLOUD_BK_SNAP={};CLOUD_BK_ERR_SHOWN=false;
   CLOUD_NOTIF={loaded:false,error:null,fetchAt:0};
@@ -7754,12 +8677,14 @@ function cloudEndsAt(date,time,dur){
 }
 function cloudStatusToUI(st){
   return st==="confirmed"?"Confirmado":st==="pending"?"Pendente"
+    :st==="in_service"?"Em atendimento"
     :st==="completed"?"Finalizado":st==="cancelled"?"Cancelado"
     :st==="no_show"?"Não compareceu":"Confirmado";
 }
 function cloudStatusToDB(st){
   return st==="Finalizado"?"completed":st==="Cancelado"?"cancelled"
-    :st==="Não compareceu"?"no_show":st==="Pendente"?"pending":"confirmed";
+    :st==="Não compareceu"?"no_show":st==="Pendente"?"pending"
+    :st==="Em atendimento"?"in_service":"confirmed";
 }
 function cloudCatalogRows(bizId){
   return Promise.all([
@@ -7945,7 +8870,8 @@ async function cloudFetchMyBookings(force){
       bk.service=(r.services&&r.services.name)||bk.service||"Serviço";
       bk.pro=(r.professionals&&r.professionals.name)||bk.pro||"Profissional";
       bk.price=(r.price_cents||0)/100;
-      bk.status=cloudStatusToUI(r.status);
+      bk.status=cloudStatusToUI(r.status);bk.dbStatus=r.status;
+      bk.professionalId=r.professional_id||null;
       bk.pet=r.pets?r.pets.name+(r.pets.size?" · porte "+String(r.pets.size).toLowerCase():""):(bk.pet||null);
       if(r.clients&&r.clients.notes)bk.obs=r.clients.notes;
       if(!existing)state.bookings.push(bk);
@@ -9931,8 +10857,9 @@ function enhanceOwnerPanel(){
   }
 }
 $("login-form").addEventListener("submit",submitLogin);
+$("emp-login-form").addEventListener("submit",submitEmployeeLogin);
 function showView(name){
-  ["entry","tenant","login","owner-account","home","business","booking","success","owner","signup","student","account"].forEach(function(v){
+  ["entry","tenant","login","employee-login","employee","owner-account","home","business","booking","success","owner","signup","student","account"].forEach(function(v){
     $("view-"+v).classList.toggle("active",v===name);
   });
   window.scrollTo({top:0,left:0,behavior:"instant"});
@@ -12399,6 +13326,18 @@ function salonModuleProfissionais(b,d){
         +'<p style="margin-top:13px">🕐 '+esc(p.schedule||"Seg a Sáb")+'<br>📞 '+esc(p.phone||"")
         +'<br>E-mail de notificações: '+(p.email?esc(p.email):"não cadastrado (ela não recebe e-mail)")
         +'</p>'
+        +'<p style="margin-top:8px">'+empChipHTML(p)+'</p>'
+        +(p.cloudId&&empAccessStatus(p)!=="none"
+          ?'<div class="emp-owner-actions">'
+           +'<button class="sbtn ghost small" type="button" data-action="emp-owner-resend" data-arg="'+esc(p.cloudId)+'">Reenviar convite</button>'
+           +(empAccessStatus(p)==="active"
+             ?'<button class="sbtn ghost small" type="button" data-action="emp-owner-deactivate" data-arg="'+esc(p.cloudId)+'">Desativar acesso</button>'
+             :'<button class="sbtn ghost small" type="button" data-action="emp-owner-activate" data-arg="'+esc(p.cloudId)+'">Ativar acesso</button>')
+           +(empAccessStatus(p)!=="revoked"
+             ?'<button class="sbtn danger small" type="button" data-action="emp-owner-revoke" data-arg="'+esc(p.cloudId)+'">Revogar</button>'
+             :"")
+           +'</div>'
+          :"")
         +'<div class="big">'+money(revenue)+'</div><p>faturado · meta '+money(p.goal||6000)+' · comissão '+(p.commission||40)+'%</p>'
         +'<div class="rank-track" style="margin-top:9px"><i style="width:'+Math.min(100,revenue/(p.goal||6000)*100)+'%"></i></div>'
         +'<div class="row-actions" style="margin-top:14px"><button class="sbtn ghost small" type="button" data-action="salon-form-open" data-arg="professional:'+i+'">Editar</button>'+delBtn("salon","pro",i)
@@ -12826,6 +13765,7 @@ function salonFormHTML(b,d){
         +'Estado real hoje: cada agendamento dela fica registrado na fila de notificações '
         +'com este e-mail; o disparo automático de e-mail está em ativação (provedor ainda '
         +'não conectado), então ninguém deve contar com o e-mail chegando sozinho por enquanto.</p>')
+      +empAccessFormHTML(b,p)
       +'<div class="cols">'+sfField("Especialidade (como aparece para a cliente)",sfInput("sf-spec",p?p.spec:"","text","Ex.: Manicure e Pedicure"))
       +sfField("Comissão (%)",sfInput("sf-commission",p?p.commission:40,"number"))+'</div>'
       +sfField("Atendimentos que ela faz",
@@ -13063,6 +14003,12 @@ function salonSaveForm(){
       var emailEl=$("sf-pro-email");if(emailEl)emailEl.focus();
       return;
     }
+    var empCreateEl=$("sf-emp-create");
+    if(empCreateEl&&empCreateEl.checked&&!proEmail){
+      toast("Para criar o acesso do funcionário, preencha o e-mail de notificações: ele vira o e-mail de acesso dela.");
+      var empEmailEl=$("sf-pro-email");if(empEmailEl)empEmailEl.focus();
+      return;
+    }
     var atende=Array.prototype.map.call(
       document.querySelectorAll(".sf-atende:checked"),function(el){return el.value});
     var sharedNames=Array.prototype.map.call(
@@ -13104,6 +14050,7 @@ function salonSaveForm(){
     if(!p){p={color:"#9333ea"};b.pros.push(p)}
     p.name=sfVal("sf-name");p.spec=sfVal("sf-spec")||"Profissional";
     p.email=proEmail; /* vazio = sem notificação por e-mail para ela */
+    var empAccess=empApplyAccessForm(p);
     p.atendimentos=atende;
     /* aplica a lista própria dela nos serviços da loja */
     psRows.forEach(function(r){
@@ -13144,7 +14091,10 @@ function salonSaveForm(){
     p.phone=sfVal("sf-phone");p.goal=sfNum("sf-goal")||6000;p.schedule=sfVal("sf-schedule");
     done("Profissional e serviços dela salvos"
       +(activeOwn.length?" ("+activeOwn.length+" serviço(s) ativo(s) na lista dela)":"")
-      +". A cliente já vê só os serviços dela.");
+      +". A cliente já vê só os serviços dela."
+      +(!b.cloud&&empAccess&&empAccess.want
+        ?" Acesso do funcionário registrado nesta demonstração; numa loja real ele grava na nuvem e o convite vai para o e-mail dela."
+        :""));
     if(b.cloud){
       cloudSyncSalonProFull(b,p,deletedCloudIds).then(function(results){
         if(typeof gxSaveNow==="function")gxSaveNow();
@@ -13157,6 +14107,13 @@ function salonSaveForm(){
           +(p.email?" O e-mail de notificações dela também gravou; os agendamentos dela entram na fila de e-mail (disparo em ativação).":"")
           +(deactivated?" "+deactivated+" exclusão(ões) viraram desativação para preservar histórico.":""));
         if(state.mode==="owner"&&state.ownerBiz===b.id)renderOwner();
+        if(empAccess&&empAccess.changed){
+          cloudSyncEmployeeAccess(b,p,{invite:empAccess.invite}).then(function(result){
+            if(typeof gxSaveNow==="function")gxSaveNow();
+            empAccessToast(b,p,result,{invite:empAccess.invite});
+            if(state.mode==="owner"&&state.ownerBiz===b.id)renderOwner();
+          });
+        }
       }).catch(function(e){
         delete p._sharedIds;
         toast("Salvo neste aparelho, mas a nuvem recusou: "+cloudFriendlyError(e)
@@ -22632,6 +23589,26 @@ document.addEventListener("click",function(e){
     case "open-demo-example":openDemoExample(arg);break;
     case "tenant-client":tenantClient();break;
     case "tenant-owner":tenantOwner();break;
+    case "tenant-employee":tenantEmployee();break;
+    case "emp-forgot":empForgot();break;
+    case "emp-recovery-send":empRecoverySend();break;
+    case "emp-recovery-reset":empRecoveryReset();break;
+    case "emp-back":
+      EMP.intent=false;
+      if(state.tenantBizId)showTenant();else goEntry();
+      break;
+    case "emp-tab":EMP.tab=arg;renderEmployee();window.scrollTo(0,0);break;
+    case "emp-refresh":
+      empLoadData().then(function(){renderEmployee();
+        toast(EMP.error?"Ainda não consegui atualizar: "+EMP.error:"Sua agenda foi atualizada.")});
+      break;
+    case "emp-status":{
+      var esp=String(arg).split("|");empSetStatus(esp[0],esp[1]);break;}
+    case "emp-owner-resend":
+    case "emp-owner-activate":
+    case "emp-owner-deactivate":
+    case "emp-owner-revoke":
+      empOwnerAction(action,arg);break;
     case "tenant-retry":loadTenantBySlug(state.tenantSlug,false);break;
     case "go-platform":goPlatform();break;
     case "open-tenant":{var ob=bizById(arg);if(ob)loadTenantBySlug(bizSlug(ob));break}
