@@ -3562,6 +3562,27 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
   .emp-stats{gap:8px}.emp-stat b{font-size:1.15rem}
 }
 @media (prefers-reduced-motion:reduce){.emp-tabs button,.emp-actions button{transition:none}}
+/* cadastro da profissional organizado em seções numeradas */
+.sf-sec{border:1.5px solid #f0d7e6;background:#fff;border-radius:18px;padding:16px;margin:0 0 14px}
+.sf-sec>h4{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:1.02rem;color:#831843}
+.sf-sec>h4 .sf-sec-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,#ec1c7c,#c2185b);color:#fff;font-size:.88rem;font-weight:900}
+.sf-sec .sf-sec-sub{font-size:.88rem;color:#8a5a74;line-height:1.55;margin:0 0 12px}
+.sf-sec .sf-pro-svcs,.sf-sec .sf-emp-access{border:0;background:none;padding:0;margin:0}
+.sf-sec-emp{border-color:#ddd6fe;background:linear-gradient(180deg,#f5f3ff,#fff)}
+.sf-sec-emp>h4{color:#3b0764}
+.sf-sec-emp>h4 .sf-sec-n{background:linear-gradient(135deg,#7c3aed,#5b21b6)}
+.sf-sec-emp .sf-sec-sub{color:#6d6390}
+.sf-sec .gx-photo-field{margin-bottom:12px}
+.sf-comm-preview{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:14px;
+  padding:12px 14px;font-size:.92rem;color:#14532d;line-height:1.55;margin-top:4px}
+.emp-comm-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.emp-comm-kpi{background:#fff;border:1.5px solid #ede9fe;border-radius:16px;padding:14px 10px;text-align:center}
+.emp-comm-kpi b{display:block;font-size:1.18rem;color:#3b0764}
+.emp-comm-kpi span{font-size:.78rem;font-weight:700;color:#6d6390}
+.emp-comm-kpi.due b{color:#15803d}
+@media(max-width:560px){.emp-comm-kpis{gap:8px}.emp-comm-kpi b{font-size:1rem}
+  .emp-tabs button{min-width:96px}}
 
 </style>
 
@@ -5846,6 +5867,7 @@ function slApplyProRow(p,row,catDef,idx){
   if(row.access_status!==undefined){
     p.accessStatus=row.access_status||"none";
     p.accessPermissions=row.access_permissions||p.accessPermissions;
+    if(typeof empApplyCommissionFromRow==="function")empApplyCommissionFromRow(p);
     p.userId=row.user_id||null;
     p.invitedAt=row.invited_at||null;
     p.inviteSentAt=row.invite_sent_at||null;
@@ -6861,7 +6883,15 @@ function tenantOwner(){
        'name', v_pro.name, 'specialty', v_pro.specialty,
        'email', v_pro.email, 'photo_url', v_pro.photo_url,
        'access_status', v_pro.access_status,
-       'access_permissions', v_pro.access_permissions);
+       -- sem "ver a própria comissão", os campos de comissão nem
+       -- saem do servidor na resposta do claim
+       'access_permissions', case
+         when coalesce((v_pro.access_permissions->>'view_commission')::boolean, true)
+           then v_pro.access_permissions
+         else v_pro.access_permissions
+           - 'commission_percent' - 'commission_paid_cents'
+           - 'commission_history' - 'commission_updated_at'
+       end);
    end $$;
    revoke all on function public.employee_claim_access() from public;
    grant execute on function public.employee_claim_access() to authenticated;
@@ -6893,6 +6923,56 @@ function tenantOwner(){
    end $$;
    revoke all on function public.employee_update_booking_status(uuid,text) from public;
    grant execute on function public.employee_update_booking_status(uuid,text) to authenticated;
+
+   -- COMISSÃO em tabela separada, com regra no servidor: dono lê/escreve
+   -- a da loja dele; funcionária só lê a própria E só quando o dono
+   -- liberou view_commission. Sem isso, nem REST direto devolve.
+   create table if not exists public.professional_commission (
+     professional_id uuid primary key
+       references public.professionals(id) on delete cascade,
+     business_id uuid not null references public.businesses(id) on delete cascade,
+     percent numeric check (percent is null or (percent >= 0 and percent <= 100)),
+     paid_cents int not null default 0 check (paid_cents >= 0),
+     history jsonb not null default '[]'::jsonb,
+     updated_at timestamptz not null default now()
+   );
+   alter table public.professional_commission enable row level security;
+   create or replace function public.af_can_view_own_commission(p_professional_id uuid)
+   returns boolean language sql security definer
+   set search_path = public stable as $$
+     select exists (select 1 from public.professionals p
+                     where p.id = p_professional_id
+                       and p.user_id = auth.uid()
+                       and p.access_status = 'active'
+                       and coalesce((p.access_permissions->>'view_commission')::boolean, true));
+   $$;
+   revoke all on function public.af_can_view_own_commission(uuid) from public;
+   grant execute on function public.af_can_view_own_commission(uuid) to authenticated;
+   drop policy if exists "commission dono da loja" on public.professional_commission;
+   create policy "commission dono da loja"
+     on public.professional_commission for all to authenticated
+     using (public.af_is_business_owner(business_id))
+     with check (public.af_is_business_owner(business_id));
+   drop policy if exists "commission funcionaria le a propria" on public.professional_commission;
+   create policy "commission funcionaria le a propria"
+     on public.professional_commission for select to authenticated
+     using (public.af_can_view_own_commission(professional_id));
+   -- migração do que já estava em access_permissions + limpeza da origem
+   insert into public.professional_commission
+     (professional_id, business_id, percent, paid_cents, history)
+   select id, business_id,
+     nullif(access_permissions->>'commission_percent','')::numeric,
+     coalesce(nullif(access_permissions->>'commission_paid_cents','')::int, 0),
+     coalesce(access_permissions->'commission_history', '[]'::jsonb)
+   from public.professionals
+   where access_permissions ? 'commission_percent'
+   on conflict (professional_id) do nothing;
+   update public.professionals
+      set access_permissions = access_permissions
+        - 'commission_percent' - 'commission_paid_cents'
+        - 'commission_history' - 'commission_updated_at'
+    where access_permissions ?| array['commission_percent',
+      'commission_paid_cents','commission_history','commission_updated_at'];
 
    EDGE FUNCTION (publicar uma vez; é ela que cria/redefine a senha
    sem e-mail de convite e sem tocar na sessão do dono).
@@ -7037,9 +7117,12 @@ function tenantOwner(){
      const { error: linkErr } = await admin.from("professionals").update({
        user_id: userId,
        access_status: "active",
+       // preserva chaves extras (comissão dela) vindas do cadastro
        access_permissions: {
+         ...perms,
          update_status: perms.update_status !== false,
          view_client_contact: perms.view_client_contact !== false,
+         view_commission: perms.view_commission !== false,
        },
        invited_at: pro.invited_at ?? new Date().toISOString(),
        access_updated_at: new Date().toISOString(),
@@ -7055,11 +7138,88 @@ function tenantOwner(){
    ================= fim do SQL + função do Sou Funcionário ======== */
 var EMP={intent:false,link:null,biz:null,bookings:[],services:[],tab:"hoje",
   loading:false,error:"",busyId:null};
+/* permissões + comissão dela moram no MESMO access_permissions
+   (jsonb) do professionals: sem coluna nova, sem SQL novo, e só
+   dono e a própria funcionária leem esse registro. A comissão NÃO
+   vai no specialty (que a leitura pública enxerga). */
 function empPerms(p){
   var raw=(p&&(p.accessPermissions||p.access_permissions))||{};
   if(typeof raw==="string"){try{raw=JSON.parse(raw)}catch(e){raw={}}}
+  var pct=(raw.commission_percent===undefined||raw.commission_percent===null)
+    ?null:Math.min(100,Math.max(0,+raw.commission_percent||0));
   return {update_status:raw.update_status!==false,
-    view_client_contact:raw.view_client_contact!==false};
+    view_client_contact:raw.view_client_contact!==false,
+    view_commission:raw.view_commission!==false,
+    commission_percent:pct,
+    commission_paid_cents:Math.max(0,Math.round(+raw.commission_paid_cents||0)),
+    commission_updated_at:raw.commission_updated_at||null,
+    commission_history:(Array.isArray(raw.commission_history)
+      ?raw.commission_history:[]).filter(function(h){
+        return h&&h.from&&h.percent!==undefined&&h.percent!==null})
+      .map(function(h){return {from:String(h.from).slice(0,10),
+        percent:Math.min(100,Math.max(0,+h.percent||0))}})
+      .sort(function(a,c){return a.from<c.from?-1:1})};
+}
+/* dono desligou "ver a própria comissão": os dados de comissão
+   nem ficam na memória do painel dela (a projeção da leitura e o
+   SQL do claim também não devolvem esses campos nesse caso) */
+function empStripCommission(link){
+  if(!link)return link;
+  var perms=empPerms(link);
+  if(perms.view_commission)return link;
+  var raw=(link.access_permissions&&typeof link.access_permissions==="object")
+    ?link.access_permissions:{};
+  var clean={};
+  Object.keys(raw).forEach(function(k){
+    if(k.indexOf("commission")!==0)clean[k]=raw[k]});
+  clean.view_commission=false;
+  link.access_permissions=clean;
+  return link;
+}
+/* o que vai gravado em access_permissions: SEM comissão (ela mora
+   na tabela professional_commission, com regra no servidor) */
+function empPermsPayload(p){
+  var perms=empPerms(p);
+  return {update_status:perms.update_status,
+    view_client_contact:perms.view_client_contact,
+    view_commission:perms.view_commission};
+}
+async function empWriteCommissionTable(b,p){
+  var perms=empPerms(p);
+  if(perms.commission_percent===null)return true;
+  try{
+    await cloudFetch("/rest/v1/professional_commission?on_conflict=professional_id",
+      {method:"POST",prefer:"resolution=merge-duplicates,return=minimal",
+       body:{professional_id:p.cloudId,business_id:b.cloudId||b.id,
+         percent:perms.commission_percent,
+         paid_cents:perms.commission_paid_cents,
+         history:perms.commission_history,
+         updated_at:new Date().toISOString()}});
+    return true;
+  }catch(e){return false}
+}
+function empMergeCommissionRow(p,row){
+  if(!p||!row)return p;
+  var perms=empPerms(p);
+  perms.commission_percent=(row.percent===null||row.percent===undefined)
+    ?perms.commission_percent:+row.percent;
+  perms.commission_paid_cents=Math.max(0,Math.round(+row.paid_cents||0));
+  perms.commission_history=Array.isArray(row.history)?row.history:[];
+  p.accessPermissions=perms;
+  if(perms.commission_percent!==null)p.commission=perms.commission_percent;
+  return p;
+}
+function empCommissionPercent(p){
+  var perms=empPerms(p);
+  if(perms.commission_percent!==null)return perms.commission_percent;
+  if(p&&p.commission!==undefined&&p.commission!==null)
+    return Math.min(100,Math.max(0,+p.commission||0));
+  return null;
+}
+function empApplyCommissionFromRow(p){
+  var pct=empPerms(p).commission_percent;
+  if(pct!==null)p.commission=pct;
+  return p;
 }
 function empAccessStatus(p){
   var s=p&&(p.accessStatus||p.access_status);
@@ -7103,7 +7263,7 @@ function empAccessFormHTML(b,p){
     ?"Deixe vazio para manter a senha atual. Preencha só para redefinir — a senha atual nunca é exibida."
     :"Obrigatória para criar o acesso. Mínimo de 8 caracteres, com letra e número. Passe essa senha para ela pessoalmente.";
   return '<section class="sf-emp-access" aria-label="Acesso do funcionário">'
-    +'<h4>Acesso do funcionário (Sou Funcionário)</h4>'
+    +'<h4>Login e permissões dela</h4>'
     +'<p class="sf-ps-sub">Mesmo cadastro, sem duplicar: o e-mail acima vira o login dela e você '
     +'define a senha aqui. Ao salvar, o acesso fica pronto — ela entra em <b>Sou Funcionário</b> '
     +'com esse e-mail e essa senha, direto na agenda dela nesta loja, sem convite por e-mail e '
@@ -7128,12 +7288,19 @@ function empAccessFormHTML(b,p){
     +'aria-pressed="false">Mostrar</button></div></div>'
     +'</div>'
     +'<p class="sl-form-note">'+passHint+'</p>'
+    +'<p class="sl-form-note" style="margin-top:14px"><b>O que ela pode fazer e ver</b> '
+    +'(vale só para os atendimentos dela, nesta loja):</p>'
     +'<label class="checkline"><input type="checkbox" id="sf-emp-perm-status"'
     +(perms.update_status?" checked":"")+'> Pode atualizar o status do atendimento'
     +'<small>Aguardando → em atendimento → concluído, só nos atendimentos dela.</small></label>'
     +'<label class="checkline"><input type="checkbox" id="sf-emp-perm-contact"'
     +(perms.view_client_contact?" checked":"")+'> Pode ver o telefone da cliente'
     +'<small>Sem isso, ela vê nome, serviço, data, horário, duração e valor, mas não o telefone.</small></label>'
+    +'<label class="checkline"><input type="checkbox" id="sf-emp-perm-commission"'
+    +(perms.view_commission?" checked":"")+'> Pode ver a própria comissão'
+    +'<small>Na aba Minha comissão ela vê o percentual definido na seção Comissão dela, '
+    +'quanto tem a receber, quanto já recebeu e a comissão de cada atendimento concluído. '
+    +'Nunca vê a comissão de outra profissional.</small></label>'
     +(p&&p.cloudId&&has
       ?'<div class="emp-owner-actions">'
        +(s==="active"
@@ -7148,6 +7315,16 @@ function empAccessFormHTML(b,p){
       :"")
     +'</section>';
 }
+document.addEventListener("input",function(e){
+  if(!e.target||e.target.id!=="sf-commission")return;
+  var prev=$("sf-comm-preview");if(!prev)return;
+  var pct=Math.min(100,Math.max(0,
+    parseFloat(String(e.target.value).replace(",","."))||0));
+  prev.innerHTML="Exemplo: num atendimento de "+money(100)
+    +" concluído, a comissão dela é <b>"+money(pct)+"</b> ("+pct+"%). "
+    +"Cancelamento e falta não geram comissão. Mudar o percentual vale daqui "
+    +"para frente; atendimento antigo mantém o percentual da época dele.";
+});
 function empTogglePass(btn){
   var show=false;
   ["sf-emp-pass","sf-emp-pass2"].forEach(function(id){
@@ -7198,9 +7375,42 @@ function empClearPassFields(){
 function empApplyAccessForm(p,form){
   if(!form||!form.present)return {changed:false};
   var before=empAccessStatus(p);
+  var prevPerms=empPerms(p);
+  var commEl=$("sf-commission");
+  var commPct=commEl?Math.min(100,Math.max(0,
+    parseFloat(String(commEl.value).replace(",","."))||0))
+    :prevPerms.commission_percent;
+  var commHist=prevPerms.commission_history.slice();
+  var commToday=new Date().toISOString().slice(0,10);
+  if(commPct!==null&&!commHist.length){
+    /* primeira vigência registrada: o percentual que já valia
+       (cadastro antigo, sem histórico) cobre os atendimentos
+       passados; o novo só vale de hoje em diante */
+    var prevPct=prevPerms.commission_percent!==null
+      ?prevPerms.commission_percent
+      :(p.commission!==undefined&&p.commission!==null
+        ?Math.min(100,Math.max(0,+p.commission||0)):null);
+    if(prevPct!==null&&prevPct!==commPct){
+      commHist.push({from:"2000-01-01",percent:prevPct});
+      commHist.push({from:commToday,percent:commPct});
+    }else{
+      commHist.push({from:"2000-01-01",percent:commPct});
+    }
+  }else if(commPct!==null
+      &&commHist[commHist.length-1].percent!==commPct){
+    if(commHist[commHist.length-1].from===commToday)
+      commHist[commHist.length-1]={from:commToday,percent:commPct};
+    else commHist.push({from:commToday,percent:commPct});
+  }
   p.accessPermissions={
+    commission_history:commHist,
     update_status:!!($("sf-emp-perm-status")&&$("sf-emp-perm-status").checked),
-    view_client_contact:!!($("sf-emp-perm-contact")&&$("sf-emp-perm-contact").checked)};
+    view_client_contact:!!($("sf-emp-perm-contact")&&$("sf-emp-perm-contact").checked),
+    view_commission:!$("sf-emp-perm-commission")
+      ||!!$("sf-emp-perm-commission").checked,
+    commission_percent:commPct,
+    commission_paid_cents:prevPerms.commission_paid_cents,
+    commission_updated_at:new Date().toISOString()};
   if(form.want){
     /* com conta já vinculada, liberar é ativar; sem conta, fica
        pendente até a Edge Function criar e vincular (aí vira active) */
@@ -7224,7 +7434,7 @@ async function empCreateOrResetAccount(b,p,password){
   var res=await cloudFetch("/functions/v1/employee-access",
     {method:"POST",body:{professional_id:p.cloudId,
       business_id:b.cloudId||b.id,email:proEmailNorm(p.email),
-      password:password,access_permissions:empPerms(p)}});
+      password:password,access_permissions:empPermsPayload(p)}});
   if(!res||!res.ok||!res.user_id)
     throw cloudErr("resposta_invalida",
       "O servidor não confirmou a criação do acesso do funcionário.");
@@ -7247,7 +7457,7 @@ async function cloudSyncEmployeeAccess(b,p,opts){
     opts.password=""; /* descarta a senha assim que a chamada termina */
   }
   var payload={access_status:empAccessStatus(p),
-    access_permissions:empPerms(p),
+    access_permissions:empPermsPayload(p),
     access_updated_at:new Date().toISOString()};
   if(p.invitedAt)payload.invited_at=p.invitedAt;
   try{
@@ -7261,16 +7471,19 @@ async function cloudSyncEmployeeAccess(b,p,opts){
     }
     if(!accountError)return {ok:false,reason:"error",error:e};
   }
+  var commissionSaved=await empWriteCommissionTable(b,p);
   if(accountError){
     var missing=accountError.status===404
       ||/not found|function/i.test(String(accountError.message||""));
     return {ok:true,account:null,
       reason:missing?"function_missing":"account_error",error:accountError};
   }
-  return {ok:true,account:account};
+  return {ok:true,account:account,commissionSaved:commissionSaved};
 }
 function empAccessToast(b,p,result,opts){
   opts=opts||{};
+  if(result&&result.commissionSaved===false&&empCommissionPercent(p)!==null)
+    toast("A comissão dela ficou salva neste aparelho: falta rodar o SQL da tabela professional_commission no Supabase para ela gravar na nuvem e aparecer no painel dela.");
   if(result&&result.account){
     toast(result.account.created
       ?"Acesso pronto! "+p.name+" já entra em Sou Funcionário com "+p.email
@@ -7287,9 +7500,14 @@ function empAccessToast(b,p,result,opts){
     return;
   }
   if(result&&result.reason==="account_error"){
-    toast("Cadastro salvo, mas o acesso de "+p.name+" não foi criado: "
-      +cloudFriendlyError(result.error)
-      +" A senha não ficou guardada.");
+    toast(p.userId
+      ?"Cadastro salvo, mas a senha de "+p.name+" NÃO foi trocada: "
+        +cloudFriendlyError(result.error)
+        +" Ela continua entrando com a senha anterior; a nova não ficou guardada."
+      :"Cadastro salvo, mas o acesso de "+p.name+" ainda NÃO foi criado: "
+        +cloudFriendlyError(result.error)
+        +" A senha não ficou guardada — corrija o que a mensagem aponta, "
+        +"reabra o cadastro dela, defina a senha de novo e salve.");
     return;
   }
   if(result&&result.reason==="sql"){
@@ -7309,6 +7527,51 @@ function empAccessToast(b,p,result,opts){
   else if(s==="inactive")toast("Acesso bloqueado. Cadastro e histórico de "+p.name+" continuam guardados.");
   else if(s==="revoked")toast("Acesso revogado. Cadastro e histórico de "+p.name+" continuam guardados.");
   else toast("Permissões do acesso atualizadas.");
+}
+/* dono abrindo a loja: comissão da equipe vem da tabela separada */
+async function empLoadOwnerCommissions(b){
+  if(!b||!b.cloud||typeof CLOUD==="undefined"||!CLOUD.session)return;
+  if(typeof ownsBiz==="function"&&!ownsBiz(b))return;
+  try{
+    var rows=await cloudFetch("/rest/v1/professional_commission?business_id=eq."
+      +(b.cloudId||b.id)
+      +"&select=professional_id,percent,paid_cents,history")||[];
+    if(!rows.length)return;
+    rows.forEach(function(row){
+      var pro=(b.pros||[]).filter(function(x){
+        return String(x.cloudId||"")===String(row.professional_id)})[0];
+      if(pro)empMergeCommissionRow(pro,row);
+    });
+    if(typeof gxSaveNow==="function")gxSaveNow();
+    if(state.mode==="owner"&&state.ownerBiz===b.id
+       &&$("view-owner").classList.contains("active"))renderOwner();
+  }catch(e){/* tabela ainda não criada: vale o legado local */}
+}
+/* comissão já paga -> painel dela: grava o total recebido no
+   access_permissions dela (só quando muda, com respiro entre
+   gravações). É o que alimenta "já recebido / a receber" dela. */
+var EMP_COMM_SYNC={};
+function empSyncCommissionPaid(b,p,paidReais){
+  if(!b||!b.cloud||!p||!p.cloudId)return;
+  if(typeof CLOUD==="undefined"||!CLOUD.session)return;
+  if(typeof ownsBiz==="function"&&!ownsBiz(b))return;
+  var cents=Math.max(0,Math.round((+paidReais||0)*100));
+  if(empPerms(p).commission_paid_cents===cents)return;
+  var key=String(p.cloudId);
+  if(EMP_COMM_SYNC[key]===cents)return;
+  EMP_COMM_SYNC[key]=cents;
+  clearTimeout(EMP_COMM_SYNC[key+"t"]);
+  EMP_COMM_SYNC[key+"t"]=setTimeout(function(){
+    var perms=empPerms(p);
+    perms.commission_paid_cents=cents;
+    perms.commission_updated_at=new Date().toISOString();
+    if(perms.commission_percent===null&&p.commission!==undefined&&p.commission!==null)
+      perms.commission_percent=Math.min(100,Math.max(0,+p.commission||0));
+    p.accessPermissions=perms;
+    empWriteCommissionTable(b,p).then(function(ok){
+      if(!ok)delete EMP_COMM_SYNC[key];
+    });
+  },600);
 }
 /* ações do dono nos cards/formulário: bloquear, reativar, revogar —
    nunca apaga profissional nem histórico */
@@ -7368,17 +7631,23 @@ async function empFindLink(user){
   try{
     var claimed=await cloudFetch("/rest/v1/rpc/employee_claim_access",
       {method:"POST",body:{}});
-    if(claimed&&claimed.professional_id)return claimed;
+    if(claimed&&claimed.professional_id)return empStripCommission(claimed);
     if(claimed===null)return null;
   }catch(e){/* SQL/função ainda não rodado: tenta a leitura direta */}
   try{
     var rows=await cloudFetch("/rest/v1/professionals?user_id=eq."
       +encodeURIComponent(user.id)
-      +"&select=id,business_id,name,specialty,email,photo_url,access_status,access_permissions&limit=1")||[];
+      +"&select=id,business_id,name,specialty,email,photo_url,access_status"
+      +",perm_update_status:access_permissions->update_status"
+      +",perm_view_contact:access_permissions->view_client_contact"
+      +",perm_view_commission:access_permissions->view_commission&limit=1")||[];
     var r=rows[0];
-    if(r)return {professional_id:r.id,business_id:r.business_id,name:r.name,
+    if(r)return empStripCommission({professional_id:r.id,business_id:r.business_id,name:r.name,
       specialty:r.specialty,email:r.email,photo_url:r.photo_url,
-      access_status:r.access_status,access_permissions:r.access_permissions};
+      access_status:r.access_status,
+      access_permissions:{update_status:r.perm_update_status!==false,
+        view_client_contact:r.perm_view_contact!==false,
+        view_commission:r.perm_view_commission!==false}});
   }catch(e){}
   return null;
 }
@@ -7523,6 +7792,43 @@ async function empLoadData(){
   var link=EMP.link;
   EMP.loading=true;EMP.error="";
   try{
+    try{
+      /* projeção por chave: quando o dono desligou "ver a própria
+         comissão", a resposta nem traz percentual/valores dela */
+      var ownRows=await cloudFetch("/rest/v1/professionals?id=eq."
+        +link.professional_id
+        +"&select=id,business_id,name,specialty,email,photo_url,access_status"
+        +",perm_update_status:access_permissions->update_status"
+        +",perm_view_contact:access_permissions->view_client_contact"
+        +",perm_view_commission:access_permissions->view_commission&limit=1")||[];
+      if(ownRows[0]){
+        var own=ownRows[0];
+        var canComm=own.perm_view_commission!==false;
+        var ownPerms={update_status:own.perm_update_status!==false,
+          view_client_contact:own.perm_view_contact!==false,
+          view_commission:canComm};
+        if(canComm){
+          try{
+            var commRows=await cloudFetch(
+              "/rest/v1/professional_commission?professional_id=eq."
+              +link.professional_id
+              +"&select=percent,paid_cents,history&limit=1")||[];
+            if(commRows[0]){
+              var holder={accessPermissions:ownPerms};
+              empMergeCommissionRow(holder,commRows[0]);
+              ownPerms=holder.accessPermissions;
+            }
+            /* sem linha na tabela (SQL ainda não rodado): comissão
+               aparece como não configurada, sem ler access_permissions */
+          }catch(e){/* mantém permissões sem comissão */}
+        }
+        EMP.link=empStripCommission({professional_id:own.id,
+          business_id:own.business_id,name:own.name,specialty:own.specialty,
+          email:own.email,photo_url:own.photo_url,
+          access_status:own.access_status,access_permissions:ownPerms});
+        link=EMP.link;
+      }
+    }catch(e){/* mantém o vínculo do login */}
     var bizRows=await cloudSelectBusiness("/rest/v1/businesses?id=eq."+link.business_id,
       "id,category,name,slug,address,city,state,zip_code,whatsapp,photo_url&limit=1",
       "id,category,name,slug,address,whatsapp,photo_url&limit=1")||[];
@@ -7613,6 +7919,62 @@ function empBkCardHTML(bk,perms){
     +'<div style="text-align:right"><span class="emp-status '+st.cls+'">'+st.label+'</span>'
     +'<div class="emp-val" style="margin-top:8px">'+money(bk.price)+'</div></div></article>';
 }
+function empCommissionPctOn(perms,date){
+  var hist=perms.commission_history||[];
+  if(!hist.length)return perms.commission_percent;
+  var pct=hist[0].percent;
+  hist.forEach(function(h){if(h.from<=date)pct=h.percent});
+  return pct;
+}
+function empCommissionCalc(bookings,perms,today){
+  var pct=perms.commission_percent;
+  var done=bookings.filter(function(x){return x.dbStatus==="completed"});
+  var upcoming=bookings.filter(function(x){
+    return x.date>=today&&["cancelled","no_show","completed"].indexOf(x.dbStatus)===-1});
+  function sum(list){return list.reduce(function(t,x){
+    var bp=empCommissionPctOn(perms,x.date);
+    return t+(bp===null||bp===undefined?0:x.price*bp/100)},0)}
+  var earned=sum(done),received=(perms.commission_paid_cents||0)/100;
+  return {pct:pct,done:done,upcoming:upcoming,earned:earned,
+    received:received,due:Math.max(0,earned-received),
+    forecast:sum(upcoming)};
+}
+function empCommissionHTML(mine,perms,today){
+  var c=empCommissionCalc(mine,perms,today);
+  if(c.pct===null)
+    return '<h2 class="emp-day">Minha comissão</h2>'
+      +'<div class="emp-empty"><b>Comissão ainda não configurada.</b><br>'
+      +'O dono define seu percentual no seu cadastro de profissional. '
+      +'Assim que ele salvar, aparece aqui quanto você tem a receber.</div>';
+  var html='<h2 class="emp-day">Minha comissão · '+c.pct+'% por atendimento concluído</h2>'
+    +'<div class="emp-comm-kpis">'
+    +'<div class="emp-comm-kpi due"><b>'+money(c.due)+'</b><span>a receber</span></div>'
+    +'<div class="emp-comm-kpi"><b>'+money(c.received)+'</b><span>já recebido</span></div>'
+    +'<div class="emp-comm-kpi"><b>'+money(c.forecast)+'</b><span>previsto (agendados)</span></div></div>'
+    +'<p class="emp-note" style="margin:0 0 14px">A receber = comissão dos atendimentos '
+    +'concluídos ('+money(c.earned)+' em '+c.done.length+' atendimento(s)) menos o que o dono '
+    +'já registrou como pago para você. Cancelamento e falta não geram comissão. '
+    +'Você vê só a sua comissão, nunca a de outra profissional.</p>';
+  if(!c.done.length){
+    html+='<div class="emp-empty">Nenhum atendimento concluído ainda. '
+      +'Quando você concluir um atendimento, a comissão dele entra aqui.</div>';
+  }else{
+    var lastDay="";
+    c.done.slice().reverse().forEach(function(bk){
+      if(bk.date!==lastDay){
+        lastDay=bk.date;
+        var label=fmtDate(bk.date);
+        html+='<h2 class="emp-day">'+esc(label.charAt(0).toUpperCase()+label.slice(1))+'</h2>';
+      }
+      html+='<div class="emp-svc"><div class="grow"><h3>'+esc(bk.client)+'</h3>'
+        +'<p>'+esc(bk.service)+' · '+esc(bk.time)+' · atendimento '+money(bk.price)+'</p></div>'
+        +'<span class="emp-val">+'+money(bk.price*(empCommissionPctOn(perms,bk.date)||0)/100)
+        +'<br><small style="color:#6d6390;font-weight:700">'
+        +(empCommissionPctOn(perms,bk.date)||0)+'%</small></span></div>';
+    });
+  }
+  return html;
+}
 function renderEmployee(){
   var body=$("employee-body");if(!body)return;
   var link=EMP.link||{},biz=EMP.biz||{};
@@ -7629,8 +7991,12 @@ function renderEmployee(){
     return ["cancelled","no_show"].indexOf(x.dbStatus)===-1});
   var todayTotal=todayActive.reduce(function(s,x){return s+x.price},0);
   var tabs=[["hoje","Hoje"],["proximos","Próximos"],["historico","Histórico"],["servicos","Meus serviços"]];
+  if(perms.view_commission)tabs.push(["comissao","Minha comissão"]);
+  if(EMP.tab==="comissao"&&!perms.view_commission)EMP.tab="hoje";
   var html='<div class="emp-wrap">'
-    +'<header class="emp-head">'+avaHTML(link.name||"Funcionário")
+    +'<header class="emp-head">'
+    +(link.photo_url?'<span class="ava ava-photo"><img src="'+safeImgSrc(link.photo_url)+'" alt="Foto de '+esc(link.name||"Funcionário")+'"></span>'
+      :avaHTML(link.name||"Funcionário"))
     +'<div><h1>Olá, '+esc(String(link.name||"").split(" ")[0])+'!</h1>'
     +'<p>'+esc(link.specialty||"Profissional")+' · '+esc(biz.name||"Minha loja")
     +(biz.address?'<br>'+esc(biz.address):"")+'</p></div>'
@@ -7638,7 +8004,10 @@ function renderEmployee(){
     +'<div class="emp-stats">'
     +'<div class="emp-stat"><b>'+todayActive.length+'</b><span>atendimentos hoje</span></div>'
     +'<div class="emp-stat"><b>'+upcoming.length+'</b><span>próximos</span></div>'
-    +'<div class="emp-stat"><b>'+money(todayTotal)+'</b><span>valor de hoje</span></div></div>'
+    +(perms.view_commission&&perms.commission_percent!==null
+      ?'<div class="emp-stat"><b>'+money(empCommissionCalc(mine,perms,today).due)+'</b><span>comissão a receber</span></div>'
+      :'<div class="emp-stat"><b>'+money(todayTotal)+'</b><span>valor de hoje</span></div>')
+    +'</div>'
     +'<nav class="emp-tabs" aria-label="Minha agenda">'
     +tabs.map(function(t){
       return '<button type="button" class="'+(EMP.tab===t[0]?"on":"")+'" data-action="emp-tab" data-arg="'+t[0]+'">'+t[1]+'</button>';
@@ -7648,6 +8017,9 @@ function renderEmployee(){
   }else if(EMP.error&&!mine.length){
     html+='<div class="emp-empty"><b>Não consegui carregar sua agenda agora.</b><br>'
       +esc(EMP.error)+'<br><br><button class="btn btn-violet" type="button" data-action="emp-refresh">Tentar de novo</button></div>';
+  }else if(EMP.tab==="comissao"){
+    html+=empCommissionHTML(mine,perms,today)
+      +'<div class="emp-actions"><button class="ghost" type="button" data-action="emp-refresh">Atualizar</button></div>';
   }else if(EMP.tab==="servicos"){
     html+='<h2 class="emp-day">Serviços que você realiza</h2>'
       +((EMP.services||[]).length
@@ -8472,6 +8844,10 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
         email:p.email!==undefined?proEmailNorm(p.email):"",
         accessStatus:p.access_status||"none",
         accessPermissions:p.access_permissions||undefined,
+        commission:(p.access_permissions
+          &&p.access_permissions.commission_percent!==undefined
+          &&p.access_permissions.commission_percent!==null)
+          ?+p.access_permissions.commission_percent:undefined,
         userId:p.user_id||null,invitedAt:p.invited_at||null,
         inviteSentAt:p.invite_sent_at||null,
         photo:cloudSafePhoto(p.photo_url)}});
@@ -8498,6 +8874,7 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
     if(pr.access_status!==undefined){
       hit.accessStatus=pr.access_status||"none";
       hit.accessPermissions=pr.access_permissions||hit.accessPermissions;
+      if(typeof empApplyCommissionFromRow==="function")empApplyCommissionFromRow(hit);
       hit.userId=pr.user_id||null;
       hit.invitedAt=pr.invited_at||null;
       hit.inviteSentAt=pr.invite_sent_at||null;
@@ -8511,6 +8888,8 @@ function cloudMirrorBusiness(row,services,pros,subRow,opts){
   if(!existing)BUSINESSES.unshift(biz);
   if(cat==="salao"&&opts&&opts.catalogOk&&typeof slReconcileCatalog==="function")
     slReconcileCatalog(biz,services,pros);
+  if(typeof empLoadOwnerCommissions==="function")
+    empLoadOwnerCommissions(biz);
   if(subRow){
     /* trial/active só valem dentro do prazo do banco; past_due,
        inactive, cancelled e qualquer outro status = inativa.
@@ -14146,7 +14525,8 @@ function salonModuleProfissionais(b,d){
         +'<p style="margin-top:13px">🕐 '+esc(p.schedule||"Seg a Sáb")+'<br>📞 '+esc(p.phone||"")
         +'<br>E-mail (notificações e acesso): '+(p.email?esc(p.email):"não cadastrado (sem acesso de funcionário)")
         +'</p>'
-        +'<p style="margin-top:8px">'+empChipHTML(p)+'</p>'
+        +'<p style="margin-top:8px">'+empChipHTML(p)
+        +'<span class="emp-chip">Comissão: '+(empCommissionPercent(p)===null?"não definida":empCommissionPercent(p)+"%")+'</span></p>'
         +(p.cloudId&&empAccessStatus(p)!=="none"
           ?'<div class="emp-owner-actions">'
            +(empAccessStatus(p)==="active"
@@ -14157,9 +14537,11 @@ function salonModuleProfissionais(b,d){
            +(empAccessStatus(p)!=="revoked"
              ?'<button class="sbtn danger small" type="button" data-action="emp-owner-revoke" data-arg="'+esc(p.cloudId)+'">Revogar</button>'
              :"")
+           +(p.userId?'<button class="sbtn ghost small" type="button" data-action="salon-form-open" data-arg="professional:'+i+'">Redefinir senha</button>':"")
            +'</div>'
           :"")
-        +'<div class="big">'+money(revenue)+'</div><p>faturado · meta '+money(p.goal||6000)+' · comissão '+(p.commission||40)+'%</p>'
+        +'<div class="big">'+money(revenue)+'</div><p>faturado · meta '+money(p.goal||6000)+' · comissão '
+        +(empCommissionPercent(p)===null?"não definida":empCommissionPercent(p)+"%")+'</p>'
         +'<div class="rank-track" style="margin-top:9px"><i style="width:'+Math.min(100,revenue/(p.goal||6000)*100)+'%"></i></div>'
         +'<div class="row-actions" style="margin-top:14px"><button class="sbtn ghost small" type="button" data-action="salon-form-open" data-arg="professional:'+i+'">Editar</button>'+delBtn("salon","pro",i)
         +'<button class="sbtn ghost small" type="button" data-action="salon-pro-agenda" data-arg="'+esc(p.name)+'">Ver agenda</button></div></article>';
@@ -14168,9 +14550,10 @@ function salonModuleProfissionais(b,d){
 function salonCommissions(b,d){
   return b.pros.map(function(p){
     var done=salonBookings(b.id).filter(function(x){return x.pro===p.name&&salonStatus(x)==="Finalizado"});
-    var total=done.reduce(function(s,x){return s+x.price*(p.commission||40)/100},0);
+    var pct=empCommissionPercent(p);if(pct===null)pct=40;
+    var total=done.reduce(function(s,x){return s+x.price*pct/100},0);
     var paid=d.commissionPaid[p.name]||0;
-    return {pro:p,count:done.length,revenue:done.reduce(function(s,x){return s+x.price},0),
+    return {pro:p,pct:pct,count:done.length,revenue:done.reduce(function(s,x){return s+x.price},0),
       total:total,paid:Math.min(paid,total),pending:Math.max(0,total-paid)};
   });
 }
@@ -14185,7 +14568,7 @@ function salonModuleComissoes(b,d){
     +'<section class="salon-card"><h3 style="margin-bottom:8px">Comissão por profissional</h3>'
     +rows.map(function(r){
       return '<div class="srow">'+avaHTML(r.pro.name,"background:"+proPalette(b,r.pro.name).ava)
-        +'<span class="grow"><b>'+esc(r.pro.name)+'</b><small>'+r.count+' atendimento(s) finalizado(s) · faturado '+money(r.revenue)+' · '+(r.pro.commission||40)+'%</small></span>'
+        +'<span class="grow"><b>'+esc(r.pro.name)+'</b><small>'+r.count+' atendimento(s) finalizado(s) · faturado '+money(r.revenue)+' · '+r.pct+'%</small></span>'
         +'<span class="money">'+money(r.pending)+' pendente</span>'
         +(r.pending>0?'<button class="sbtn green small" type="button" data-action="salon-commission-pay" data-arg="'+esc(r.pro.name)+'">Pagar</button>'+editBtn("salon","professional",b.pros.indexOf(r.pro),"Editar regra")
           :'<span class="tagchip green">Em dia ✓</span>')+'</div>';
@@ -14565,8 +14948,9 @@ function salonFormHTML(b,d){
   }else if(f.type==="professional"){
     var p=f.id!==undefined&&f.id!==null?b.pros[+f.id]:null;
     title=p?"Editar profissional":"Novo profissional";
-    sub="Entra na agenda com coluna própria e comissão configurável. Cadastre abaixo os serviços dela, com os preços dela: "
-      +"a cliente escolhe o atendimento, escolhe ela e vê só os serviços desta lista."
+    sub="Cadastro completo dela em 5 seções: dados e foto, especialidade, serviços dela, "
+      +"acesso do funcionário (login e permissões) e comissão. A cliente escolhe o atendimento, "
+      +"escolhe ela e vê só os serviços da lista dela."
       +(b.cloud?" Ao salvar, grava na nuvem (vinculado a ela e à loja) e vale na hora para novos agendamentos.":"");
     var pKeys=p?slProKeys(p):[];
     var pExact=p?slProExactNames(p):[];
@@ -14576,21 +14960,22 @@ function salonFormHTML(b,d){
     var sugKeys=pKeys.slice();
     if(p)slKeysFromText(p.spec||"").forEach(function(k){
       if(sugKeys.indexOf(k)===-1)sugKeys.push(k)});
-    body=sfField("Nome",sfInput("sf-name",p?p.name:"","text","Nome completo"))
-      +sfField("E-mail do funcionário — notificações e acesso (opcional)",
-        '<input id="sf-pro-email" type="email" inputmode="email" autocomplete="email" '
-        +'value="'+esc(p?p.email||"":"")+'" placeholder="Ex.: ana@email.com">'
-        +'<p class="sl-form-note">Este e-mail é o login dela em Sou Funcionário (senha definida '
-        +'logo abaixo) e também recebe só os agendamentos marcados com ela '
-        +'(novo, cancelado ou alterado). Pode deixar vazio se ela não for ter acesso. '
-        +'O WhatsApp do salão continua '
-        +'sendo o canal principal da loja — não é WhatsApp dela. '
-        +'Estado real hoje: cada agendamento dela fica registrado na fila de notificações '
-        +'com este e-mail; o disparo automático de e-mail está em ativação (provedor ainda '
-        +'não conectado), então ninguém deve contar com o e-mail chegando sozinho por enquanto.</p>')
-      +empAccessFormHTML(b,p)
-      +'<div class="cols">'+sfField("Especialidade (como aparece para a cliente)",sfInput("sf-spec",p?p.spec:"","text","Ex.: Manicure e Pedicure"))
-      +sfField("Comissão (%)",sfInput("sf-commission",p?p.commission:40,"number"))+'</div>'
+    var commPct=p?empCommissionPercent(p):40;
+    if(commPct===null)commPct=40;
+    function sfSec(n,title,sub,inner,cls){
+      return '<section class="sf-sec'+(cls?" "+cls:"")+'" aria-label="'+title+'">'
+        +'<h4><span class="sf-sec-n" aria-hidden="true">'+n+'</span>'+title+'</h4>'
+        +(sub?'<p class="sf-sec-sub">'+sub+'</p>':"")+inner+'</section>';
+    }
+    body=sfSec(1,"Dados e foto",
+      "Nome, foto, telefone e horário dela. A foto aparece para a cliente na hora de agendar.",
+      '<div data-emp-photo-slot></div>'
+      +sfField("Nome",sfInput("sf-name",p?p.name:"","text","Nome completo"))
+      +'<div class="cols">'+sfField("Telefone",sfInput("sf-phone",p?p.phone:"","tel","(83) 99999-9999"))
+      +sfField("Horário de trabalho",sfInput("sf-schedule",p?p.schedule:"Seg a Sáb · 08:00 às 18:00"))+'</div>')
+    +sfSec(2,"Especialidade e atendimentos",
+      "Como ela aparece para a cliente e em quais atendimentos ela entra na agenda.",
+      sfField("Especialidade (como aparece para a cliente)",sfInput("sf-spec",p?p.spec:"","text","Ex.: Manicure e Pedicure"))
       +sfField("Atendimentos que ela faz",
         '<div class="sl-check-grid">'
         +SL_ATENDIMENTOS.map(function(a){
@@ -14598,7 +14983,10 @@ function salonFormHTML(b,d){
             +(pKeys.indexOf(a.key)>-1?" checked":"")+'>'+esc(a.label)+'</label>';
         }).join("")+'</div>'
         +'<p class="sl-form-note">Ex.: marcou Manicure, ela aparece quando a cliente escolhe Manicure. '
-        +'Os serviços dela abaixo também entram no atendimento de cada um.</p>')
+        +'Os serviços dela abaixo também entram no atendimento de cada um.</p>'))
+    +sfSec(3,"Serviços dela",
+      "A lista própria dela, com os preços e durações dela. A cliente vê só estes serviços ao escolher ela.",
+      ""
       +'<section class="sf-pro-svcs" aria-label="Serviços oferecidos por este profissional">'
       +'<h4>Serviços oferecidos por este profissional</h4>'
       +'<p class="sf-ps-sub">Lista só dela, livre: nome do serviço, valor em reais e duração em minutos, '
@@ -14635,9 +15023,30 @@ function salonFormHTML(b,d){
           +'<p class="sl-form-note">Só marque se ela também faz algum serviço da tabela geral da loja, '
           +'pelo preço geral. Sem marcar nada, a cliente vê só a lista própria dela acima.</p>')
         :"")
-      +'<div class="cols">'+sfField("Telefone",sfInput("sf-phone",p?p.phone:"","tel","(83) 99999-9999"))
+      )
+    +sfSec(4,"Acesso do funcionário",
+      "Login dela em Sou Funcionário: e-mail + senha definidos aqui, permissões do que ela pode fazer e ver.",
+      sfField("E-mail de acesso e notificações (opcional)",
+        '<input id="sf-pro-email" type="email" inputmode="email" autocomplete="email" '
+        +'value="'+esc(p?p.email||"":"")+'" placeholder="Ex.: ana@email.com">'
+        +'<p class="sl-form-note">Este e-mail é o login dela em Sou Funcionário (senha definida '
+        +'logo abaixo) e também recebe só os agendamentos marcados com ela '
+        +'(novo, cancelado ou alterado). Pode deixar vazio se ela não for ter acesso. '
+        +'O WhatsApp do salão continua sendo o canal principal da loja — não é WhatsApp dela. '
+        +'Estado real hoje: cada agendamento dela fica registrado na fila de notificações '
+        +'com este e-mail; o disparo automático de e-mail está em ativação (provedor ainda '
+        +'não conectado), então ninguém deve contar com o e-mail chegando sozinho por enquanto.</p>')
+      +empAccessFormHTML(b,p),"sf-sec-emp")
+    +sfSec(5,"Comissão dela",
+      "Percentual sobre cada atendimento concluído dela. Vale para o painel de comissões da loja "
+      +"e, se você liberar na seção 4, ela acompanha na aba Minha comissão do painel dela.",
+      '<div class="cols">'+sfField("Comissão (%)",
+        '<input id="sf-commission" type="number" min="0" max="100" step="1" inputmode="decimal" value="'+commPct+'">')
       +sfField("Meta mensal (R$)",sfInput("sf-goal",p?p.goal:6000,"number"))+'</div>'
-      +sfField("Horário de trabalho",sfInput("sf-schedule",p?p.schedule:"Seg a Sáb · 08:00 às 18:00"));
+      +'<div class="sf-comm-preview" id="sf-comm-preview">Exemplo: num atendimento de '
+      +money(100)+' concluído, a comissão dela é <b>'+money(commPct)+'</b> ('+commPct+'%). '
+      +'Cancelamento e falta não geram comissão. Mudar o percentual vale para atendimentos concluídos daqui para frente; '
+      +'atendimento antigo mantém o percentual da época dele e o que já foi pago continua como está.</div>');
   }else if(f.type==="product"){
     var pr=f.id?d.products.filter(function(x){return x.id===f.id})[0]:null;
     title=pr?"Editar produto":"Novo produto";sub="Controle de estoque com alerta de quantidade mínima.";
@@ -14827,6 +15236,13 @@ function salonSaveForm(){
       return;
     }
     var existingPro=f.id!==undefined&&f.id!==null?b.pros[+f.id]:null;
+    var commRaw=sfVal("sf-commission");
+    var commVal=parseFloat(String(commRaw).replace(",","."));
+    if(commRaw===""||isNaN(commVal)||commVal<0||commVal>100){
+      toast("Confira a comissão dela: informe um percentual entre 0 e 100 (0 = sem comissão).");
+      var commEl=$("sf-commission");if(commEl)commEl.focus();
+      return;
+    }
     var empForm=empReadAccessForm(existingPro,proEmail);
     if(empForm.error){
       toast(empForm.error);
@@ -14919,7 +15335,7 @@ function salonSaveForm(){
     }).filter(Boolean);
     p.serviceIds=slOwnServices(b,p,true).filter(function(sv){return sv.cloudId})
       .map(function(sv){return String(sv.cloudId)}).concat(p._sharedIds);
-    p.commission=Math.min(100,Math.max(0,sfNum("sf-commission")||40));
+    p.commission=Math.round(commVal*100)/100;
     p.phone=sfVal("sf-phone");p.goal=sfNum("sf-goal")||6000;p.schedule=sfVal("sf-schedule");
     empClearPassFields();
     done("Profissional e serviços dela salvos"
@@ -14954,7 +15370,9 @@ function salonSaveForm(){
         empForm.pass="";
         delete p._sharedIds;
         toast("Salvo neste aparelho, mas a nuvem recusou: "+cloudFriendlyError(e)
-          +" Confira a conexão e salve de novo para valer no site da cliente.");
+          +" Confira a conexão e salve de novo para valer no site da cliente."
+          +(empAccess&&empAccess.needsAccount
+            ?" O acesso dela ainda não foi criado e a senha não ficou guardada: ao salvar de novo, defina a senha outra vez.":""));
       });
     }else{
       empForm.pass="";
@@ -15179,6 +15597,8 @@ function salonAction(action,arg){
         d.commissionPaid[arg]=(d.commissionPaid[arg]||0)+row.pending;
         d.transactions.push({id:"tx"+(++d.seq),date:state.ownerDate,type:"Saída",
           desc:"Comissão · "+arg,amount:row.pending,method:"Pix",cat:"Comissões"});
+        if(typeof empSyncCommissionPaid==="function")
+          empSyncCommissionPaid(b,row.pro,d.commissionPaid[arg]);
         renderOwner();toast("Comissão de "+arg+" paga: "+money(row.pending)+".");
       }
       break;}
@@ -25120,7 +25540,17 @@ function gxEnhanceForm(){
   if(GX_PHOTO_FORMS[f.type]){
     var rec=gxFormRecord(b,p,d,f);
     gxPendingPhoto=undefined;
-    formEl.insertAdjacentHTML("afterbegin",
+    var photoSlot=formEl.querySelector("[data-emp-photo-slot]");
+    if(photoSlot)photoSlot.insertAdjacentHTML("afterbegin",
+      gxPhotoFieldHTML(GX_PHOTO_FORMS[f.type],rec?rec.name:GX_PHOTO_FORMS[f.type],rec?rec.photo:null,
+        b.cloud?('envie da galeria ou tire na hora com a câmera do celular e ajuste o enquadramento. '
+          +'Ao salvar o cadastro, a foto sobe para a nuvem e fica vinculada a este registro'
+          +((f.type==="professional"||f.type==="barber")
+            ?' e aparece para o cliente na hora de agendar. '
+            :' em armazenamento privado — só você, logado, consegue ver. ')
+          +'Se o envio falhar, avisamos e a foto anterior continua. Sem foto, mostramos as iniciais.')
+          :null));
+    else formEl.insertAdjacentHTML("afterbegin",
       gxPhotoFieldHTML(GX_PHOTO_FORMS[f.type],rec?rec.name:GX_PHOTO_FORMS[f.type],rec?rec.photo:null,
         b.cloud?('envie da galeria ou tire na hora com a câmera do celular e ajuste o enquadramento. '
           +'Ao salvar o cadastro, a foto sobe para a nuvem e fica vinculada a este registro'
@@ -26233,6 +26663,8 @@ function cmSyncLegacyPaid(b,d){
     d.commissionPaid[p.name]=cmR2(cm.records.filter(function(r){
       return r.pro===p.name&&!r.estornado;
     }).reduce(function(s,r){return s+(r.paidAmount||0)},0));
+    if(typeof empSyncCommissionPaid==="function")
+      empSyncCommissionPaid(b,p,d.commissionPaid[p.name]);
   });
 }
 function cmConfirmPayment(b,d,pay,auto){
