@@ -3,9 +3,114 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>AgendaFácil — Seu negócio merece uma agenda profissional e um site só dele</title>
+<meta name="af-build" content="2026-12-20-01">
+<style>
+html.af-store-route #view-entry{display:none!important}
+html.af-store-route body::after{content:"Abrindo o site da loja\2026";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#12081f;color:#fff;font:600 1.05rem system-ui,sans-serif;padding:24px;text-align:center}
+</style>
+<script>
+/* Rota da loja detectada ANTES da primeira pintura: link de loja
+   (?loja=slug, #/slug e variantes) nunca mostra a pagina principal,
+   nem por um instante, nem com sessao de dono logado. */
+(function(){
+  var RESERVED=["agendafacil","admin","administracao","api","app","assets","cadastro",
+    "cadastrar","cliente","conta","demo","demonstracao","dono","entrar","exemplo","exemplos",
+    "home","index","inicio","login","loja","lojas","painel","plataforma","precos","recursos",
+    "sair","signup","sobre","suporte","termos","privacidade","planos","faq","como-funciona",
+    "lp-inicio","lp-exemplos","lp-como-funciona","lp-recursos","lp-painel","lp-planos","lp-faq",
+    "agendafacil-agendamento-para-saloes-barbearias-e-pet-shops"];
+  function norm(raw){
+    return String(raw||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .toLowerCase().trim().replace(/^\/+|\/+$/g,"")
+      .replace(/[^a-z0-9-]+/g,"-").replace(/-+/g,"-").replace(/^-+|-+$/g,"").slice(0,48);
+  }
+  function slugFromQuery(qs){
+    try{
+      var q=new URLSearchParams(qs||"");
+      return q.get("loja")||q.get("slug")||q.get("store")||q.get("negocio")||"";
+    }catch(e){return ""}
+  }
+  function valid(raw){
+    var slug=norm(raw);
+    return (slug&&RESERVED.indexOf(slug)===-1)?slug:"";
+  }
+  function parse(){
+    try{
+      var slug=valid(slugFromQuery(window.location.search||""));
+      if(slug)return slug;
+      var hash=String(window.location.hash||"");
+      if(hash){
+        var hq=hash.indexOf("?");
+        var head=hq>-1?hash.slice(0,hq):hash;
+        /* hash de retorno de e-mail (#access_token=..., #error=...) nao
+           e rota de loja; slug no hash e sempre token puro */
+        if(head.indexOf("=")===-1){
+          var m=head.match(/^#\/?(?:!\/)?(?:loja\/)?([a-zA-Z0-9][a-zA-Z0-9_-]*)(?:\/.*)?$/);
+          if(m){slug=valid(m[1]);if(slug)return slug}
+        }
+        if(hq>-1){
+          slug=valid(slugFromQuery(hash.slice(hq)));
+          if(slug)return slug;
+        }
+      }
+      var parts=String(window.location.pathname||"").split("/").filter(Boolean);
+      var last=parts.length?decodeURIComponent(parts[parts.length-1]):"";
+      var prev=parts.length>1?parts[parts.length-2]:"";
+      if(prev==="loja"&&last)return valid(last);
+      if(last&&last.indexOf(".")===-1&&parts.length<=2)return valid(last);
+    }catch(e){}
+    return "";
+  }
+  var slug=parse();
+  window.__AF_ROUTE_SLUG__=slug;
+  window.__AF_PARSE_ROUTE__=parse;
+  if(!slug)return;
+  document.documentElement.classList.add("af-store-route");
+  document.title="Abrindo o site da loja\u2026 \u00b7 AgendaF\u00e1cil";
+  /* Cache antigo: se esta copia guardada no aparelho for mais velha que
+     a publicada, recarrega uma unica vez buscando a versao nova, sem
+     perder a loja do link. So no endereco oficial; qualquer falha aqui
+     apenas mantem a pagina atual (a loja abre do mesmo jeito). */
+  try{
+    var host=String(window.location.hostname||"");
+    if(!/(^|\.)github\.io$/.test(host)&&host!=="agendafacil.com.br"&&host!=="www.agendafacil.com.br")return;
+    var meta=document.querySelector('meta[name="af-build"]');
+    var build=meta?meta.getAttribute("content"):"";
+    var q=new URLSearchParams(window.location.search||"");
+    if(!build||(q.get("_afv")||"")>=build)return;
+    var guard="af-fresh-"+slug;
+    try{if(sessionStorage.getItem(guard)===build)return}catch(e){}
+    var checkUrl=window.location.pathname+"?_afcheck="+encodeURIComponent(build)+"-"+Date.now();
+    fetch(checkUrl,{cache:"no-store",headers:{"Range":"bytes=0-4095"}}).then(function(res){
+      if(!res||!res.ok||!res.body||!res.body.getReader)return null;
+      var reader=res.body.getReader(),buf="",dec=new TextDecoder();
+      function step(){
+        return reader.read().then(function(r){
+          if(r.value)buf+=dec.decode(r.value,{stream:true});
+          var m=buf.match(/name="af-build" content="([^"]+)"/);
+          if(m||r.done||buf.length>8192){
+            try{reader.cancel()}catch(e){}
+            return m?m[1]:null;
+          }
+          return step();
+        });
+      }
+      return step();
+    }).then(function(serverBuild){
+      if(!serverBuild||serverBuild<=build)return;
+      try{sessionStorage.setItem(guard,build)}catch(e){}
+      var params=new URLSearchParams(window.location.search||"");
+      params.set("loja",slug);
+      params.set("_afv",serverBuild);
+      window.location.replace(window.location.pathname+"?"+params.toString());
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
@@ -5186,7 +5291,9 @@ var PLATFORM_BASE_URL="https://raphaelricky4.github.io/agendafacil/";
 var RESERVED_SLUGS=["agendafacil","admin","administracao","api","app","assets","cadastro",
   "cadastrar","cliente","conta","demo","demonstracao","dono","entrar","exemplo","exemplos",
   "home","index","inicio","login","loja","lojas","painel","plataforma","precos","recursos",
-  "sair","signup","sobre","suporte","termos","privacidade"];
+  "sair","signup","sobre","suporte","termos","privacidade","planos","faq","como-funciona",
+  "lp-inicio","lp-exemplos","lp-como-funciona","lp-recursos","lp-painel","lp-planos","lp-faq",
+  "agendafacil-agendamento-para-saloes-barbearias-e-pet-shops"];
 var TENANT_THEMES={
   salao:{accent:"#e91e63",dark:"#2a0e1c",tag:"Beleza & Estética",
     phrase:"Beleza, autoestima e bem-estar em um só lugar!",
@@ -5254,23 +5361,24 @@ function storeFutureUrl(bOrSlug){
   return "agendafacil.com.br/"+slug;
 }
 function parseTenantRoute(){
+  /* mesma leitura do script inicial (head): ?loja=slug e #/slug sao as
+     formas oficiais; as variantes cobrem link copiado/colado, hash sem
+     barra, #/loja/slug, query dentro do hash e /loja/slug no caminho */
+  if(typeof window.__AF_PARSE_ROUTE__==="function"){
+    var early=window.__AF_PARSE_ROUTE__();
+    if(early)return early;
+    /* sem loja na URL atual, nao ressuscita a rota inicial: quem voltou
+       para a raiz de proposito fica na raiz */
+    return "";
+  }
   var slug="";
   try{
     var q=new URLSearchParams(window.location.search||"");
-    slug=q.get("loja")||q.get("slug")||"";
+    slug=q.get("loja")||q.get("slug")||q.get("store")||q.get("negocio")||"";
     if(!slug){
       var hash=String(window.location.hash||"");
-      var m=hash.match(/^#\/([a-zA-Z0-9-]+)\/?$/);
+      var m=hash.split("?")[0].indexOf("=")===-1?hash.split("?")[0].match(/^#\/?(?:!\/)?(?:loja\/)?([a-zA-Z0-9][a-zA-Z0-9_-]*)(?:\/.*)?$/):null;
       if(m)slug=m[1];
-    }
-    if(!slug){
-      var parts=String(window.location.pathname||"").split("/").filter(Boolean);
-      var last=parts.length?decodeURIComponent(parts[parts.length-1]):"";
-      var prev=parts.length>1?parts[parts.length-2]:"";
-      if(prev==="loja"&&last)slug=last;
-      else if(last&&!/\.html?$/i.test(last)
-        &&["agendafacil","spaces","ts-spaces"].indexOf(last)===-1
-        &&parts.length<=2)slug=last;
     }
   }catch(e){}
   slug=normalizeSlug(slug);
@@ -5282,7 +5390,14 @@ function tenantBiz(){
 }
 function setTenantRoute(slug,replace){
   try{
-    var url=slug?("#/"+slug):window.location.pathname+window.location.search.replace(/[?&](loja|slug)=[^&]*/g,"").replace(/\?$/,"");
+    var params=new URLSearchParams(window.location.search||"");
+    params.delete("slug");params.delete("_afv");params.delete("_afcheck");
+    if(slug)params.set("loja",slug);else params.delete("loja");
+    var qs=params.toString();
+    var hash=String(window.location.hash||"");
+    /* hash de loja sai da URL (a loja fica no ?loja=); outros hashes ficam */
+    if(/^#\/?(?:!\/)?(?:loja\/)?[a-zA-Z0-9][a-zA-Z0-9_-]*\/?$/.test(hash))hash="";
+    var url=window.location.pathname+(qs?"?"+qs:"")+hash;
     if(replace)history.replaceState(null,"",url);
     else history.pushState(null,"",url);
   }catch(e){}
@@ -6899,10 +7014,10 @@ function openDemoExample(id){
   if(!b)return;
   loadTenantBySlug(bizSlug(b));
 }
-function goPlatform(){
+function goPlatform(fromHistory){
   /* raiz = landing de vendas para donos (view-entry reformulada);
      site de loja continua so pelo endereco individual (?loja=slug) */
-  clearTenant();state.preview=false;setMode("owner");setAccent(null);
+  clearTenant(fromHistory?false:undefined);state.preview=false;setMode("owner");setAccent(null);
   document.title="AgendaFácil — Seu negócio merece uma agenda profissional e um site só dele";
   showView("entry");
 }
@@ -9441,6 +9556,7 @@ async function cloudInit(){
       CLOUD.recovery=params.type==="recovery"||params.type==="invite";
       if(params.type==="invite")EMP.intent=true;
       try{history.replaceState(null,"",window.location.pathname+window.location.search)}catch(e){}
+      if(state.tenantSlug&&!parseTenantRoute())setTenantRoute(state.tenantSlug,true);
     }
   }
   cloudSanitizeLocalSession();
@@ -9469,8 +9585,15 @@ async function cloudInit(){
   }
   CLOUD.ready=true;
   renderListing();
-  if(state.tenantSlug&&!CLOUD.recovery){
-    await loadTenantBySlug(state.tenantSlug,false);
+  if(!CLOUD.recovery){
+    var routeSlug=parseTenantRoute()||state.tenantSlug;
+    var onTenant=$("view-tenant").classList.contains("active");
+    var onEntry=$("view-entry").classList.contains("active");
+    /* link de loja manda: mesmo logado, abre a loja. So nao interrompe
+       quem ja entrou num painel/login durante o carregamento. */
+    if(routeSlug&&(onTenant||onEntry||state.tenantStatus==="loading")){
+      await loadTenantBySlug(routeSlug,false);
+    }
   }
 }
 /* ---------- login / recuperação / sessão (reais, via nuvem) ---------- */
@@ -11987,6 +12110,7 @@ function enhanceOwnerPanel(){
 $("login-form").addEventListener("submit",submitLogin);
 $("emp-login-form").addEventListener("submit",submitEmployeeLogin);
 function showView(name){
+  if(name==="entry")document.documentElement.classList.remove("af-store-route");
   ["entry","tenant","login","employee-login","employee","owner-account","home","business","booking","success","owner","signup","student","account"].forEach(function(v){
     $("view-"+v).classList.toggle("active",v===name);
   });
@@ -28957,7 +29081,7 @@ state.bookings.forEach(scheduleReminder);
 ensureBizSlugs();
 /* rota inicial: com endereço de loja, abre direto o site individual
    dela; sem endereço, a raiz é a plataforma de venda para donos */
-state.tenantSlug=parseTenantRoute();
+state.tenantSlug=parseTenantRoute()||window.__AF_ROUTE_SLUG__||"";
 if(state.tenantSlug){
   state.tenantStatus="loading";
   var routeBiz=bizBySlug(state.tenantSlug);
@@ -28966,9 +29090,23 @@ if(state.tenantSlug){
 }else{
   setMode("owner");
 }
-window.addEventListener("hashchange",function(){
+document.documentElement.classList.remove("af-store-route");
+function handleRouteChange(){
   var slug=parseTenantRoute();
-  if(slug&&slug!==state.tenantSlug)loadTenantBySlug(slug,false);
+  if(slug){
+    if(slug!==state.tenantSlug||$("view-entry").classList.contains("active")){
+      loadTenantBySlug(slug,false);
+    }
+  }else if(state.tenantSlug&&$("view-tenant").classList.contains("active")){
+    goPlatform(true);
+  }
+}
+window.addEventListener("hashchange",handleRouteChange);
+window.addEventListener("popstate",handleRouteChange);
+window.addEventListener("pageshow",function(e){
+  /* volta pelo cache do navegador (bfcache): a tela restaurada pode ser
+     a pagina principal mesmo com link de loja na barra de endereco */
+  if(e.persisted)handleRouteChange();
 });
 renderListing();
 cloudInit();
