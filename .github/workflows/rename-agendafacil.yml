@@ -1,9 +1,5 @@
 name: Rename uploaded AgendaFacil file
-on:
-  push:
-    branches: [main]
-    paths:
-      - 'agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html'
+on: workflow_dispatch
 permissions:
   contents: write
 jobs:
@@ -12,10 +8,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Replace index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          asset_id=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.tag_name=="temp-agendafacil-20261220") | .assets[] | select(.name=="agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html") | .id' | head -n 1)
+          test -n "$asset_id"
+          gh api -H 'Accept: application/octet-stream' "repos/${{ github.repository }}/releases/assets/$asset_id" > 'agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html'
+          test "$(stat -c%s 'agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html')" = "25297978"
           mv -f 'agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html' index.html
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html 'agendafacil-agendamento-para-saloes-barbearias-e-pet-shops.html'
+          git add index.html
           git commit -m 'Replace index.html'
           git push
