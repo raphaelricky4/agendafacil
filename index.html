@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>AgendaFácil — Seu negócio merece uma agenda profissional e um site só dele</title>
-<meta name="af-build" content="2026-12-20-01">
+<meta name="af-build" content="2026-12-20-02">
 <style>
 html.af-store-route #view-entry{display:none!important}
 html.af-store-route body::after{content:"Abrindo o site da loja\2026";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#12081f;color:#fff;font:600 1.05rem system-ui,sans-serif;padding:24px;text-align:center}
@@ -2124,6 +2124,53 @@ body.mode-owner .client-only{display:none!important}
 .signup-plan-note{color:var(--muted);line-height:1.6;text-align:center;margin:0}
 .signup-plan-note b{color:var(--ink)}
 
+/* ---------- cadastro individual por categoria ----------
+   Vindo de uma loja/card/painel de uma categoria, o cadastro abre
+   direto naquela categoria (sem a tela de escolher tipo), com a
+   identidade visual dela: foto, cor e textos próprios. A escolha
+   de categoria só aparece no cadastro genérico da página principal. */
+.lp-model-actions{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.lp-model-signup{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;
+  background:var(--lp-cat,#7c3aed);color:#fff;font-weight:800;font-size:.95rem;
+  border-radius:999px;padding:11px 18px;min-height:44px;margin-bottom:4px;
+  box-shadow:0 10px 22px color-mix(in srgb,var(--lp-cat,#7c3aed) 38%,transparent)}
+.lp-model-signup:hover{filter:brightness(1.08)}
+.sg-hero{position:relative;border-radius:22px;overflow:hidden;margin-bottom:22px;
+  box-shadow:var(--shadow-lg);border:1.5px solid color-mix(in srgb,var(--sg-accent) 55%,transparent)}
+.sg-hero img{display:block;width:100%;height:158px;object-fit:cover}
+@media(max-width:640px){.sg-hero img{height:124px}}
+.sg-hero::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(96deg,color-mix(in srgb,var(--sg-dark) 92%,transparent) 6%,
+    color-mix(in srgb,var(--sg-dark) 55%,transparent) 55%,transparent 88%)}
+.sg-hero-in{position:absolute;inset:0;z-index:1;display:flex;align-items:flex-end;
+  justify-content:space-between;gap:14px;padding:16px 18px}
+.sg-hero-text{min-width:0}
+.sg-hero-chip{display:inline-block;background:var(--sg-accent);color:var(--sg-on-accent);
+  font-weight:800;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;
+  border-radius:999px;padding:5px 11px;margin-bottom:8px}
+.sg-hero-text p{margin:0;color:#fff;font-family:"Sora","Plus Jakarta Sans",system-ui,sans-serif;
+  font-weight:800;font-size:clamp(1.02rem,3.4vw,1.3rem);line-height:1.25;max-width:520px;
+  text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.sg-hero-change{flex:none;background:rgba(0,0,0,.42);border:1.5px solid rgba(255,255,255,.55);
+  color:#fff;font-weight:700;font-size:.82rem;border-radius:999px;padding:9px 14px;min-height:40px;
+  backdrop-filter:blur(6px)}
+.sg-hero-change:hover{background:rgba(0,0,0,.62)}
+@media(max-width:560px){.sg-hero-in{flex-direction:column;align-items:flex-start;justify-content:flex-end}
+  .sg-hero-change{padding:7px 12px;min-height:36px}}
+#view-signup[data-cat] #signup-fill{background:var(--sg-accent)!important}
+#view-signup[data-cat] #signup-continue{background:var(--sg-accent)!important;color:var(--sg-on-accent)!important}
+#view-signup[data-cat] #signup-tag{background:color-mix(in srgb,var(--sg-accent) 24%,#150b2e)!important;
+  color:color-mix(in srgb,var(--sg-accent) 55%,#fff)!important}
+#view-signup[data-cat] .plan-card{
+  background:radial-gradient(440px 280px at 100% 0%,color-mix(in srgb,var(--sg-accent) 48%,transparent),transparent 62%),
+  linear-gradient(140deg,var(--sg-dark),color-mix(in srgb,var(--sg-accent) 58%,#000) 78%);
+  border:1px solid color-mix(in srgb,var(--sg-accent) 65%,transparent);
+  box-shadow:0 0 34px color-mix(in srgb,var(--sg-accent) 38%,transparent),var(--shadow-lg)}
+#view-signup[data-cat] .cat-card.selected{border-color:var(--sg-accent);outline-color:var(--sg-accent)}
+.owner-account-cat{display:inline-block;font-weight:800;font-size:.78rem;letter-spacing:.05em;
+  text-transform:uppercase;border-radius:999px;padding:6px 13px;margin-bottom:14px}
+
+
 .cloud-msg{border-radius:14px;padding:13px 15px;font-size:.92rem;line-height:1.6;
   margin:0 0 18px;text-align:left}
 .cloud-msg.ok{background:rgba(34,224,90,.12);border:1.5px solid rgba(34,224,90,.5);color:#d9ffe2}
@@ -3913,7 +3960,7 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
               <div class="lp-model-cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20c-4.5-1.8-7-5-7-9.5C7.6 11.4 10 12 12 12s4.4-.6 7-1.5C19 15 16.5 18.2 12 20z"/><path d="M12 12c-1.8-2-2.4-4.6-1.6-7.6C12.6 6.2 13.6 8.8 12 12z"/></svg>Salão de Beleza</div>
               <p class="lp-model-store"><b>Salão Bella Forma</b> — exemplo com serviços, profissionais e horários próprios.</p>
               <div class="lp-model-roles"><span>Sou Cliente</span><span>Sou Dono</span></div>
-              <button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="bella-forma">Abrir site de exemplo →</button>
+              <div class="lp-model-actions"><button class="lp-model-signup" type="button" data-action="open-signup" data-arg="salao">Cadastrar meu salão →</button><button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="bella-forma">Abrir site de exemplo →</button></div>
             </div>
           </article>
           <article class="lp-model" style="--lp-cat:#92400e" data-action="open-demo-example" data-arg="navalha-de-ouro">
@@ -3924,7 +3971,7 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
               <div class="lp-model-cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 19M8.5 16.5L20 5"/></svg>Barbearia</div>
               <p class="lp-model-store"><b>Barbearia Navalha de Ouro</b> — exemplo em tons escuros, com cortes e barba.</p>
               <div class="lp-model-roles"><span>Sou Cliente</span><span>Sou Dono</span></div>
-              <button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="navalha-de-ouro">Abrir site de exemplo →</button>
+              <div class="lp-model-actions"><button class="lp-model-signup" type="button" data-action="open-signup" data-arg="barbearia">Cadastrar minha barbearia →</button><button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="navalha-de-ouro">Abrir site de exemplo →</button></div>
             </div>
           </article>
           <article class="lp-model" style="--lp-cat:#a21caf" data-action="open-demo-example" data-arg="olhar-perfeito-studio">
@@ -3935,7 +3982,7 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
               <div class="lp-model-cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/><path d="M6 7.5L4.8 5.8M12 5.5V3.6M18 7.5l1.2-1.7"/></svg>Sobrancelhas, Cílios e Micropigmentação</div>
               <p class="lp-model-store"><b>Studio Olhar Perfeito</b> — exemplo de estética facial, design e cílios.</p>
               <div class="lp-model-roles"><span>Sou Cliente</span><span>Sou Dono</span></div>
-              <button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="olhar-perfeito-studio">Abrir site de exemplo →</button>
+              <div class="lp-model-actions"><button class="lp-model-signup" type="button" data-action="open-signup" data-arg="olhar">Cadastrar meu studio →</button><button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="olhar-perfeito-studio">Abrir site de exemplo →</button></div>
             </div>
           </article>
           <article class="lp-model" style="--lp-cat:#e11d63" data-action="open-demo-example" data-arg="bella-unha-esmalteria">
@@ -3946,7 +3993,7 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
               <div class="lp-model-cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 2.5h4M11 2.5v5l-1.6 2.2A2 2 0 0 0 9 11v8a2.5 2.5 0 0 0 2.5 2.5h1A2.5 2.5 0 0 0 15 19v-8a2 2 0 0 0-.4-1.3L13 7.5v-5"/><path d="M9 15.5h6"/></svg>Manicure e Pedicure</div>
               <p class="lp-model-store"><b>Esmalteria Bella Unha</b> — exemplo de esmalteria, gel e nail art.</p>
               <div class="lp-model-roles"><span>Sou Cliente</span><span>Sou Dono</span></div>
-              <button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="bella-unha-esmalteria">Abrir site de exemplo →</button>
+              <div class="lp-model-actions"><button class="lp-model-signup" type="button" data-action="open-signup" data-arg="unhas">Cadastrar minha esmalteria →</button><button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="bella-unha-esmalteria">Abrir site de exemplo →</button></div>
             </div>
           </article>
           <article class="lp-model" style="--lp-cat:#15803d" data-action="open-demo-example" data-arg="amigo-fiel">
@@ -3957,7 +4004,7 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
               <div class="lp-model-cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16.5" rx="4.6" ry="3.8"/><circle cx="5.5" cy="11" r="2.1"/><circle cx="9.3" cy="7.6" r="2.3"/><circle cx="14.7" cy="7.6" r="2.3"/><circle cx="18.5" cy="11" r="2.1"/></svg>Pet Shop</div>
               <p class="lp-model-store"><b>Pet Shop Amigo Fiel</b> — exemplo de banho, tosa e cuidados com o pet.</p>
               <div class="lp-model-roles"><span>Sou Cliente</span><span>Sou Dono</span></div>
-              <button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="amigo-fiel">Abrir site de exemplo →</button>
+              <div class="lp-model-actions"><button class="lp-model-signup" type="button" data-action="open-signup" data-arg="petshop">Cadastrar meu pet shop →</button><button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="amigo-fiel">Abrir site de exemplo →</button></div>
             </div>
           </article>
           <article class="lp-model" style="--lp-cat:#6d28d9" data-action="open-demo-example" data-arg="forca-neon-academia">
@@ -3968,7 +4015,7 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
               <div class="lp-model-cat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>Academia</div>
               <p class="lp-model-store"><b>Academia Força Neon</b> — exemplo de aulas, avaliação e personal.</p>
               <div class="lp-model-roles"><span>Sou Cliente</span><span>Sou Dono</span></div>
-              <button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="forca-neon-academia">Abrir site de exemplo →</button>
+              <div class="lp-model-actions"><button class="lp-model-signup" type="button" data-action="open-signup" data-arg="academia">Cadastrar minha academia →</button><button class="lp-model-open" type="button" data-action="open-demo-example" data-arg="forca-neon-academia">Abrir site de exemplo →</button></div>
             </div>
           </article>
         </div>
@@ -4333,8 +4380,9 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
       </div>
       <div class="login-card">
         <span class="entry-ic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/><path d="M18.5 3.5v5M16 6h5"/></svg></span>
-        <h1>Crie sua conta de proprietário</h1>
-        <p class="login-sub">Primeiro a sua conta: é ela que fica vinculada à loja e ao painel. Depois de criar, confirme o e-mail pelo link que enviamos (quando o servidor pedir) e entre para seguir ao cadastro do negócio — categoria, plano e dados do estabelecimento.</p>
+        <span class="owner-account-cat" id="owner-account-cat" hidden></span>
+        <h1 id="owner-account-title">Crie sua conta de proprietário</h1>
+        <p class="login-sub" id="owner-account-sub">Primeiro a sua conta: é ela que fica vinculada à loja e ao painel. Depois de criar, confirme o e-mail pelo link que enviamos (quando o servidor pedir) e entre para seguir ao cadastro do negócio — categoria, plano e dados do estabelecimento.</p>
         <div class="signup-account-note" id="owner-account-admin-note" hidden>Você está como administrador. Ao criar esta conta, a sessão passa a ser do novo proprietário.</div>
         <div class="cloud-msg err" id="owner-account-msg" hidden></div>
         <form id="owner-account-form" novalidate>
@@ -4763,7 +4811,7 @@ body.mode-client #view-success.sl-mode .btn-outline{background:#fff;border-color
     <button class="back-btn" type="button" data-action="signup-back" aria-label="Voltar">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
-    <h2>Cadastre seu negócio</h2>
+    <h2 id="signup-title">Cadastre seu negócio</h2>
     <span class="spacer"></span>
     <button class="back-btn home-btn" type="button" data-action="go-entry" aria-label="Voltar à tela inicial">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Início</span>
@@ -7034,9 +7082,14 @@ function tenantClient(){
 function tenantOwner(){
   var b=tenantBiz();if(!b)return;
   if(bizIsExample(b)){
+    var demoCat=validSignupCat(b.category)?b.category:null;
     openModal("Site de demonstração",
-      "Este é um negócio de exemplo, sem acesso de dono. Cadastre sua loja para ter seu próprio endereço, página e painel.",
-      "Cadastrar minha loja",function(){clearTenant();openSignup()});
+      "Este é um negócio de exemplo, sem acesso de dono. "
+      +(demoCat
+        ?"Cadastre "+signupCopy(demoCat).aSua+" para ter seu próprio endereço, página e painel — o cadastro abre direto na categoria, sem misturar com outras."
+        :"Cadastre sua loja para ter seu próprio endereço, página e painel."),
+      demoCat?signupCopy(demoCat).cta:"Cadastrar minha loja",
+      function(){clearTenant();openSignup(demoCat)});
     return;
   }
   var acc=currentAccount();
@@ -8019,9 +8072,11 @@ async function empOwnerAction(action,cloudId){
 function tenantEmployee(){
   var b=tenantBiz();if(!b)return;
   if(bizIsExample(b)){
+    var demoCatEmp=validSignupCat(b.category)?b.category:null;
     openModal("Site de demonstração",
       "Este é um negócio de exemplo, sem funcionários de verdade. Numa loja real, o dono cria o acesso no cadastro do profissional e ele entra por aqui para ver só a própria agenda.",
-      "Cadastrar minha loja",function(){clearTenant();openSignup()});
+      demoCatEmp?signupCopy(demoCatEmp).cta:"Cadastrar minha loja",
+      function(){clearTenant();openSignup(demoCatEmp)});
     return;
   }
   EMP.intent=true;
@@ -9623,7 +9678,8 @@ function openLogin(){
     if(a.role==="admin"){openAdmin();return}
     if(empRouteIfEmployee(a))return;
     if(routeAfterLogin(a))return;
-    if(signupDraftFor(a)){openSignup();return}
+    if(signupDraftFor(a)){openSignup(null,{resume:true});return}
+    if(signupCatIntent()){openSignup(signupCatIntent());return}
     openMyStores();return;
   }
   var tb=tenantBiz();
@@ -9661,8 +9717,14 @@ async function submitLogin(e){
       return;
     }
     if(signupDraftFor(acc)){
-      openSignup();
+      openSignup(null,{resume:true});
       toast("Bem-vindo(a) de volta, "+acc.name.split(" ")[0]+"! Continue o cadastro da sua loja de onde parou.");
+      return;
+    }
+    if(signupCatIntent()){
+      openSignup(signupCatIntent());
+      toast("Bem-vindo(a), "+acc.name.split(" ")[0]+"! Vamos cadastrar "
+        +signupCopy(state.signup.cat).aSua+".");
       return;
     }
     openMyStores();
@@ -9742,7 +9804,8 @@ async function recoveryReset(){
     $("recovery-new-pass").value="";
     if(acc.role==="admin")openAdmin();
     else if(empRouteIfEmployee(acc)){}
-    else if(signupDraftFor(acc))openSignup();
+    else if(signupDraftFor(acc))openSignup(null,{resume:true});
+    else if(signupCatIntent())openSignup(signupCatIntent());
     else openMyStores();
     toast("Senha atualizada. Você já está dentro da sua conta.");
   }catch(err){
@@ -14082,12 +14145,138 @@ function saveSignupDraft(immediate){
   if(!acc||acc.role!=="owner"||!sg)return;
   if(!AUTH.signupDrafts)AUTH.signupDrafts={};
   AUTH.signupDrafts[acc.id]={ownerId:acc.id,step:sg.step,cat:sg.cat,
-    data:sg.data,services:sg.services,savedAt:new Date().toISOString()};
+    locked:!!sg.locked,data:sg.data,services:sg.services,savedAt:new Date().toISOString()};
   if(immediate)authSave();
   else if(typeof gxScheduleSave==="function")gxScheduleSave();
 }
 function clearSignupDraft(accId){
   if(AUTH.signupDrafts&&AUTH.signupDrafts[accId])delete AUTH.signupDrafts[accId];
+}
+
+/* ===== cadastro individual por categoria =====
+   Quem começa o cadastro a partir de uma categoria (card dela na
+   página principal, site de exemplo dela ou painel de uma loja dela)
+   entra direto no fluxo daquela categoria: sem a tela "Qual é o seu
+   tipo de negócio?", com foto, cor e textos dela em todas as etapas.
+   A escolha de categoria só aparece no cadastro genérico, começado
+   pela página principal sem categoria definida (ou se o dono tocar
+   em "Trocar categoria"). A categoria acompanha a criação da conta
+   (intenção guardada) e o rascunho, então sair no meio e voltar —
+   mesmo depois de confirmar o e-mail — retoma na mesma categoria. */
+var SIGNUP_CAT_COPY={
+  barbearia:{label:"Barbearia",aSua:"a sua barbearia",daSua:"da sua barbearia",
+    title:"Cadastre sua barbearia",cta:"Cadastrar minha barbearia",
+    planoTitle:"Plano da sua barbearia",dadosTitle:"Dados da sua barbearia",
+    nomeLabel:"Nome da barbearia",nomeEx:"Ex.: Barbearia do Zé",
+    whatsLabel:"WhatsApp da barbearia",servicosTitle:"Serviços e preços da barbearia",
+    proTitle:"Quem atende na sua barbearia?",proLabel:"Barbeiro",
+    proHint:"O cliente escolhe o barbeiro na hora de agendar. Pode ser só você.",
+    proErr:"Informe pelo menos um barbeiro.",onAccent:"#1d1403"},
+  salao:{label:"Salão de beleza",aSua:"o seu salão",daSua:"do seu salão",
+    title:"Cadastre seu salão de beleza",cta:"Cadastrar meu salão",
+    planoTitle:"Plano do seu salão",dadosTitle:"Dados do seu salão",
+    nomeLabel:"Nome do salão",nomeEx:"Ex.: Salão da Maria",
+    whatsLabel:"WhatsApp do salão",servicosTitle:"Serviços e preços do salão",
+    proTitle:"Quem atende no seu salão?",proLabel:"Profissional",
+    proHint:"A cliente escolhe a profissional na hora de agendar. Pode ser só você.",
+    proErr:"Informe pelo menos uma profissional.",onAccent:"#fff"},
+  petshop:{label:"Pet shop",aSua:"o seu pet shop",daSua:"do seu pet shop",
+    title:"Cadastre seu pet shop",cta:"Cadastrar meu pet shop",
+    planoTitle:"Plano do seu pet shop",dadosTitle:"Dados do seu pet shop",
+    nomeLabel:"Nome do pet shop",nomeEx:"Ex.: Pet Shop do Thor",
+    whatsLabel:"WhatsApp do pet shop",servicosTitle:"Serviços e preços do pet shop",
+    proTitle:"Quem atende no seu pet shop?",proLabel:"Profissional",
+    proHint:"O tutor escolhe o profissional na hora de agendar o banho ou a tosa. Pode ser só você.",
+    proErr:"Informe pelo menos um profissional.",onAccent:"#fff"},
+  unhas:{label:"Manicure e Pedicure",aSua:"a sua esmalteria",daSua:"da sua esmalteria",
+    title:"Cadastre sua esmalteria",cta:"Cadastrar minha esmalteria",
+    planoTitle:"Plano da sua esmalteria",dadosTitle:"Dados da sua esmalteria",
+    nomeLabel:"Nome da esmalteria",nomeEx:"Ex.: Esmalteria da Lu",
+    whatsLabel:"WhatsApp da esmalteria",servicosTitle:"Serviços e preços da esmalteria",
+    proTitle:"Quem atende na sua esmalteria?",proLabel:"Manicure",
+    proHint:"A cliente escolhe a manicure na hora de agendar. Pode ser só você.",
+    proErr:"Informe pelo menos uma manicure.",onAccent:"#fff"},
+  olhar:{label:"Sobrancelhas, Cílios e Micropigmentação",aSua:"o seu studio",daSua:"do seu studio",
+    title:"Cadastre seu studio de sobrancelhas e cílios",cta:"Cadastrar meu studio",
+    planoTitle:"Plano do seu studio",dadosTitle:"Dados do seu studio",
+    nomeLabel:"Nome do studio",nomeEx:"Ex.: Studio da Marina",
+    whatsLabel:"WhatsApp do studio",servicosTitle:"Serviços e preços do studio",
+    proTitle:"Quem atende no seu studio?",proLabel:"Especialista",
+    proHint:"A cliente escolhe a especialista na hora de agendar. Pode ser só você.",
+    proErr:"Informe pelo menos uma especialista.",onAccent:"#fff"},
+  academia:{label:"Academia",aSua:"a sua academia",daSua:"da sua academia",
+    title:"Cadastre sua academia",cta:"Cadastrar minha academia",
+    planoTitle:"Plano da sua academia",dadosTitle:"Dados da sua academia",
+    nomeLabel:"Nome da academia",nomeEx:"Ex.: Academia Força Total",
+    whatsLabel:"WhatsApp da academia",servicosTitle:"Serviços e preços da academia",
+    proTitle:"Quem dá aula na sua academia?",proLabel:"Professor(a)",
+    proHint:"O aluno escolhe o professor na hora de reservar a aula. Pode ser só você.",
+    proErr:"Informe pelo menos um professor.",onAccent:"#04150a"}
+};
+function validSignupCat(c){return !!(c&&CATEGORIES[c]&&SIGNUP_CAT_COPY[c])}
+function signupCopy(c){return SIGNUP_CAT_COPY[c]||SIGNUP_CAT_COPY.salao}
+/* categoria escolhida antes da conta existir (card/loja da categoria):
+   guardada neste aparelho para atravessar criação de conta, confirmação
+   de e-mail e login sem cair na tela de escolher categoria */
+function signupCatIntent(){
+  var c=AUTH&&AUTH.pendingSignupCat;
+  return validSignupCat(c)?c:null;
+}
+function setSignupCatIntent(c){
+  if(!AUTH)return;
+  if(validSignupCat(c))AUTH.pendingSignupCat=c;
+  else delete AUTH.pendingSignupCat;
+  authSave();
+}
+/* categoria do lugar de onde o cadastro foi aberto: painel de uma loja
+   ou site da loja (exemplo ou real). Página principal/conta = nenhuma. */
+function signupContextCat(){
+  var cur=document.querySelector(".view.active");
+  if(!cur)return null;
+  var b=null;
+  if(cur.id==="view-owner")b=bizById(state.ownerBiz);
+  else if(cur.id==="view-tenant"||cur.id==="view-business"
+    ||cur.id==="view-booking"||cur.id==="view-success")b=tenantBiz()||state.biz;
+  return (b&&validSignupCat(b.category))?b.category:null;
+}
+function applySignupTheme(){
+  var sg=state.signup,view=$("view-signup");
+  var locked=!!(sg&&sg.locked&&validSignupCat(sg.cat));
+  if(view){
+    if(locked){
+      var th=TENANT_THEMES[sg.cat];
+      view.setAttribute("data-cat",sg.cat);
+      view.style.setProperty("--sg-accent",th.accent);
+      view.style.setProperty("--sg-dark",th.dark);
+      view.style.setProperty("--sg-on-accent",signupCopy(sg.cat).onAccent);
+    }else{
+      view.removeAttribute("data-cat");
+      view.style.removeProperty("--sg-accent");
+      view.style.removeProperty("--sg-dark");
+      view.style.removeProperty("--sg-on-accent");
+    }
+  }
+  var title=$("signup-title");
+  if(title)title.textContent=locked?signupCopy(sg.cat).title:"Cadastre seu negócio";
+  if(locked)setAccent({accent:TENANT_THEMES[sg.cat].accent,
+    accentInk:signupCopy(sg.cat).onAccent});
+  else setAccent(null);
+  return locked;
+}
+function signupHeroHTML(cat){
+  var c=CATEGORIES[cat],th=TENANT_THEMES[cat];
+  return '<div class="sg-hero">'
+    +'<img src="'+safeImgSrc(c.imgs[0])+'" alt="'+esc(c.alt)+'">'
+    +'<div class="sg-hero-in"><div class="sg-hero-text">'
+    +'<span class="sg-hero-chip">'+esc(th.tag)+'</span>'
+    +'<p>'+esc(th.phrase)+'</p></div>'
+    +'<button class="sg-hero-change" type="button" data-action="signup-change-cat">Trocar categoria</button>'
+    +'</div></div>';
+}
+function signupChangeCat(){
+  captureSignupForm();
+  state.signup.locked=false;state.signup.step=0;
+  renderSignup();window.scrollTo(0,0);
 }
 function captureSignupForm(){
   var sg=state.signup;
@@ -14113,36 +14302,87 @@ function showOwnerAccount(){
   setMode("owner");setAccent(null);
   var note=$("owner-account-admin-note");
   if(note)note.hidden=!(acc&&acc.role==="admin");
+  /* veio de uma categoria: a tela da conta já é daquela categoria */
+  var intent=signupCatIntent(),copy=intent?signupCopy(intent):null;
+  var chip=$("owner-account-cat"),title=$("owner-account-title"),sub=$("owner-account-sub");
+  if(chip){
+    chip.hidden=!intent;
+    if(intent){
+      chip.textContent="Cadastro individual · "+copy.label;
+      chip.style.background=TENANT_THEMES[intent].accent;
+      chip.style.color=copy.onAccent;
+    }
+  }
+  if(title)title.textContent=intent
+    ?"Crie sua conta para cadastrar "+copy.aSua
+    :"Crie sua conta de proprietário";
+  if(sub)sub.textContent=intent
+    ?"Primeiro a sua conta: é ela que fica vinculada à loja e ao painel. Depois de criar, confirme o e-mail pelo link que enviamos (quando o servidor pedir) e entre para seguir direto ao cadastro "+copy.daSua+" — plano e dados do estabelecimento, sem escolher categoria de novo."
+    :"Primeiro a sua conta: é ela que fica vinculada à loja e ao painel. Depois de criar, confirme o e-mail pelo link que enviamos (quando o servidor pedir) e entre para seguir ao cadastro do negócio — categoria, plano e dados do estabelecimento.";
   showView("owner-account");
   cloudPing("owner-account-msg");
   var first=$("a-nome").value.trim()?$("a-email"):$("a-nome");
   if(first)setTimeout(function(){first.focus()},60);
 }
-function openSignup(){
+function signupResumeState(draft,locked){
+  var step=Math.max(0,Math.min(4,draft.step||0));
+  var cat=(draft.cat&&CATEGORIES[draft.cat])?draft.cat:null;
+  if(step>0&&!cat)step=0;
+  var isLocked=!!(cat&&(locked||draft.locked));
+  if(isLocked&&step===0)step=1;
+  return {step:step,cat:cat,locked:isLocked,data:draft.data||{},
+    services:cat?(draft.services||null):null};
+}
+function openSignup(catArg,opts){
   var cur=document.querySelector(".view.active");
   state.signupFrom=cur?cur.id.replace("view-",""):"entry";
   var acc=currentAccount();
+  var resume=!!(opts&&opts.resume);
+  /* categoria de origem: a do card/loja/painel de onde o cadastro foi
+     aberto. Sem categoria (página principal) = cadastro genérico, com
+     a tela de escolher o tipo de negócio. */
+  var want=validSignupCat(catArg)?catArg:(resume?null:signupContextCat());
   setMode("owner");
   /* fase 1: sem conta de proprietário autenticada, a primeira tela é
-     sempre "Crie sua conta de proprietário" — nunca o negócio */
+     sempre a criação da conta — já na identidade da categoria, e a
+     categoria fica guardada para o passo seguinte */
   if(!acc||acc.role!=="owner"){
-    state.signup={step:0,cat:null,data:{},services:null};
+    if(!resume)setSignupCatIntent(want);
+    state.signup={step:want?1:0,cat:want,locked:!!want,data:{},services:null};
     showOwnerAccount();
     return;
   }
-  /* já logado: pula a criação de conta e cai direto no negócio,
-     retomando o rascunho se tiver saído no meio */
   var draft=signupDraftFor(acc);
-  if(draft){
-    var step=Math.max(0,Math.min(4,draft.step||0));
-    var cat=(draft.cat&&CATEGORIES[draft.cat])?draft.cat:null;
-    if(step>0&&!cat)step=0;
-    state.signup={step:step,cat:cat,data:draft.data||{},
-      services:cat?(draft.services||null):null};
-  }else{
-    state.signup={step:0,cat:null,data:{},services:null};
+  if(draft&&want&&draft.cat&&CATEGORIES[draft.cat]&&draft.cat!==want
+      &&((draft.step||0)>0||(draft.data&&draft.data.nome))){
+    /* rascunho de outra categoria guardado: mostra ele e só substitui
+       se o dono confirmar que quer começar a nova categoria */
+    state.signup=signupResumeState(draft,false);
+    renderSignup();showView("signup");
+    openModal("Cadastro em andamento",
+      "Você já começou o cadastro "+signupCopy(draft.cat).daSua
+      +" e ele está guardado do jeito que você deixou. Quer começar agora o cadastro "
+      +signupCopy(want).daSua+"? O rascunho anterior será substituído.",
+      "Começar "+signupCopy(want).aSua,
+      function(){
+        state.signup={step:1,cat:want,locked:true,data:{},services:null};
+        setSignupCatIntent(null);
+        renderSignup();showView("signup");window.scrollTo(0,0);
+      });
+    return;
   }
-  setAccent(null);renderSignup();showView("signup");
+  if(draft&&(resume||!want||draft.cat===want||!draft.cat)){
+    /* retomando: a categoria do rascunho manda e não se perde */
+    state.signup=signupResumeState(draft,!!want);
+    if(want&&!state.signup.cat){
+      state.signup.cat=want;state.signup.locked=true;
+      state.signup.step=Math.max(1,state.signup.step);
+    }
+  }else{
+    state.signup={step:want?1:0,cat:want,locked:!!want,data:{},services:null};
+  }
+  setSignupCatIntent(null);
+  renderSignup();showView("signup");
 }
 function trialEligible(){
   var acc=currentAccount();
@@ -14168,13 +14408,18 @@ function bindSlugPreview(){
 function renderSignup(){
   var sg=state.signup,acc=currentAccount();
   if(!acc||acc.role!=="owner"){showOwnerAccount();return}
-  $("signup-labels").innerHTML=SIGNUP_LABELS.map(function(l,i){
-    return '<span class="'+(i<=sg.step?"on":"")+'" style="'+(i<=sg.step?"color:var(--brand)":"")+'">'+l+'</span>';
+  /* cadastro individual: sem etapa "Categoria" no progresso, com a
+     identidade visual da categoria em todas as telas */
+  var locked=applySignupTheme(),copy=locked?signupCopy(sg.cat):null;
+  var labels=locked?SIGNUP_LABELS.slice(1):SIGNUP_LABELS;
+  var idx=locked?Math.max(0,sg.step-1):sg.step;
+  $("signup-labels").innerHTML=labels.map(function(l,i){
+    return '<span class="'+(i<=idx?"on":"")+'" style="'+(i<=idx?"color:var(--sg-accent,var(--brand))":"")+'">'+l+'</span>';
   }).join("");
-  $("signup-fill").style.width=((sg.step+1)/SIGNUP_LABELS.length*100)+"%";
+  $("signup-fill").style.width=((idx+1)/labels.length*100)+"%";
   $("signup-continue").textContent=sg.step===4?"Publicar meu negócio"
     :sg.step===1?"Escolher este plano →":"Continuar";
-  $("signup-tag").textContent="Área do dono · "+money(AUTH.planPrice)+"/mês";
+  $("signup-tag").textContent=(locked?copy.label+" · ":"Área do dono · ")+money(AUTH.planPrice)+"/mês";
   $("signup-price").innerHTML=money(AUTH.planPrice)+'/mês <span style="font-size:.85rem;color:var(--muted);font-weight:600">· '
     +(trialEligible()?"7 dias grátis":"sem novo teste")+'</span>';
   var html="";
@@ -14202,8 +14447,11 @@ function renderSignup(){
   }
   if(sg.step===1){
     var pcat=CATEGORIES[sg.cat],eligible=trialEligible();
-    html='<h2>Escolha o plano</h2>'
-      +'<p class="hint">Você escolheu <b>'+pcat.label+'</b>. Para essa e todas as categorias, o AgendaFácil tem um plano só: tudo liberado, sem limites.</p>'
+    html='<h2>'+(locked?copy.planoTitle:"Escolha o plano")+'</h2>'
+      +(locked
+        ?'<p class="hint">Cadastro individual '+copy.daSua+', conta de <b>'+esc(acc.name)+'</b> autenticada. '
+         +'Para '+copy.aSua+', o AgendaFácil tem um plano só: tudo liberado, sem limites.</p>'
+        :'<p class="hint">Você escolheu <b>'+pcat.label+'</b>. Para essa e todas as categorias, o AgendaFácil tem um plano só: tudo liberado, sem limites.</p>')
       +'<div class="plan-card signup-plan">'
       +'<span class="free-badge">'+(eligible?"7 DIAS GRÁTIS":"TESTE JÁ UTILIZADO")+'</span>'
       +'<div style="color:#dcd9ff;font-weight:800;letter-spacing:.04em">AGENDAFÁCIL</div>'
@@ -14214,7 +14462,7 @@ function renderSignup(){
       +'<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Profissionais ilimitados</li>'
       +'<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Cadastro de serviços ilimitado</li>'
       +'<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Clientes ilimitados</li>'
-      +'<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Todas as categorias</li>'
+      +'<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>'+(locked?"Site individual "+copy.daSua:"Todas as categorias")+'</li>'
       +'<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"><path d="M4 12.5l5 5L20 6.5"/></svg>7 dias grátis</li>'
       +'</ul></div>'
       +(eligible
@@ -14231,7 +14479,7 @@ function renderSignup(){
   }
   if(sg.step===2){
     var d=sg.data;
-    html='<h2>Dados do seu negócio</h2><p class="hint">Seu nome e e-mail vieram da conta que você acabou de criar — confira e edite se precisar. '
+    html='<h2>'+(locked?copy.dadosTitle:"Dados do seu negócio")+'</h2><p class="hint">Seu nome e e-mail vieram da conta que você acabou de criar — confira e edite se precisar. '
       +'Digite o <b>CEP da loja</b> que rua, bairro, cidade e estado preenchem sozinhos; complete número e complemento. '
       +'É esse endereço completo que aparece na página do seu estabelecimento.</p>'
       +'<form novalidate>'
@@ -14244,15 +14492,15 @@ function renderSignup(){
       +'<div class="field"><label class="flabel" for="s-owner-fone">Telefone / WhatsApp do proprietário</label>'
       +'<input type="tel" id="s-owner-fone" autocomplete="tel" inputmode="tel" placeholder="(83) 99999-9999" value="'+esc(d.ownerFone!==undefined?d.ownerFone:(acc.phone||""))+'">'
       +'<div class="err" id="e-s-owner-fone">Informe um telefone válido com DDD, ex.: (83) 99999-9999.</div></div>'
-      +'<div class="field"><label class="flabel" for="s-nome">Nome do negócio</label>'
-      +'<input type="text" id="s-nome" placeholder="Ex.: Barbearia do Zé" value="'+esc(d.nome||"")+'">'
+      +'<div class="field"><label class="flabel" for="s-nome">'+(locked?copy.nomeLabel:"Nome do negócio")+'</label>'
+      +'<input type="text" id="s-nome" placeholder="'+esc(locked?copy.nomeEx:"Ex.: Barbearia do Zé")+'" value="'+esc(d.nome||"")+'">'
       +'<div class="err" id="e-s-nome">Informe o nome do negócio.</div></div>'
-      +'<div class="field"><label class="flabel" for="s-slug">Endereço exclusivo da sua loja</label>'
+      +'<div class="field"><label class="flabel" for="s-slug">Endereço exclusivo '+(locked?copy.daSua:"da sua loja")+'</label>'
       +'<input type="text" id="s-slug" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Ex.: salaodamaria" value="'+esc(d.slug||"")+'">'
       +'<div class="slug-preview" id="s-slug-preview"></div>'
       +'<div class="err" id="e-s-slug">Use letras minúsculas, números e hífen (3 a 48 caracteres). Esse endereço é só seu.</div></div>'
       +cepFieldsHTML("s",draftAddressParts(d),{errs:true})
-      +'<div class="field"><label class="flabel" for="s-whats">WhatsApp do negócio</label>'
+      +'<div class="field"><label class="flabel" for="s-whats">'+(locked?copy.whatsLabel:"WhatsApp do negócio")+'</label>'
       +'<input type="tel" id="s-whats" inputmode="tel" placeholder="(83) 99999-9999" value="'+esc(d.whats!==undefined?d.whats:(acc.phone||""))+'">'
       +'<div class="err" id="e-s-whats">Informe um WhatsApp válido com DDD, ex.: (83) 99999-9999.</div></div>'
       +'<div class="field"><label class="flabel" for="s-horario">Horário de funcionamento</label>'
@@ -14264,8 +14512,8 @@ function renderSignup(){
   if(sg.step===3){
     if(!sg.services)sg.services=CATEGORIES[sg.cat].services.map(function(s){
       return {name:s.name,price:s.price,dur:s.dur,durLabel:s.durLabel}});
-    html='<h2>Serviços e preços</h2>'
-      +'<p class="hint">Já preenchemos com os serviços padrão de '+CATEGORIES[sg.cat].plural.toLowerCase()+'. Edite nomes e preços do seu jeito.</p>'
+    html='<h2>'+(locked?copy.servicosTitle:"Serviços e preços")+'</h2>'
+      +'<p class="hint">Já preenchemos com os serviços padrão '+(locked?copy.daSua:"de "+CATEGORIES[sg.cat].plural.toLowerCase())+'. Edite nomes e preços do seu jeito.</p>'
       +'<div id="svc-list">'
       +sg.services.map(function(s,i){
         return '<div class="svc-edit">'
@@ -14278,16 +14526,16 @@ function renderSignup(){
       +'<div class="err" id="e-svc">Mantenha pelo menos um serviço com nome (2+ letras) e preço válido entre R$ 0,01 e R$ 99.999, ex.: 45,90.</div>';
   }
   if(sg.step===4){
-    html='<h2>Quem atende no seu negócio?</h2>'
-      +'<p class="hint">O cliente escolhe o profissional na hora de agendar. Pode ser só você.</p>'
+    html='<h2>'+(locked?copy.proTitle:"Quem atende no seu negócio?")+'</h2>'
+      +'<p class="hint">'+(locked?copy.proHint:"O cliente escolhe o profissional na hora de agendar. Pode ser só você.")+'</p>'
       +'<form novalidate>'
       +[0,1,2].map(function(i){
-        return '<div class="field"><label class="flabel" for="s-pro'+i+'">Profissional '+(i+1)
+        return '<div class="field"><label class="flabel" for="s-pro'+i+'">'+(locked?copy.proLabel:"Profissional")+' '+(i+1)
           +(i>0?' <small>(opcional)</small>':"")+'</label>'
           +'<input type="text" id="s-pro'+i+'" placeholder="Nome" value="'+esc((sg.data.pros||[])[i]||"")+'"></div>';
       }).join("")
-      +'<div class="err" id="e-pro">Informe pelo menos um profissional.</div></form>'
-      +'<div class="summary-chip">Ao publicar, o site individual do <b>'+esc(sg.data.nome||"seu negócio")+'</b> entra no ar em <b>'
+      +'<div class="err" id="e-pro">'+(locked?copy.proErr:"Informe pelo menos um profissional.")+'</div></form>'
+      +'<div class="summary-chip">Ao publicar, o site individual '+(locked?copy.daSua+" ":"do ")+'<b>'+esc(sg.data.nome||"seu negócio")+'</b> entra no ar em <b>'
       +esc(storePublicUrl(sg.data.slug||slugFromName(sg.data.nome||"")))+'</b>, vinculado só à sua conta. '
       +(formatStoreAddress(draftAddressParts(sg.data))
         ?'Endereço que aparece na página da loja: <b>'
@@ -14303,7 +14551,7 @@ function renderSignup(){
       +'<button type="button" data-action="open-privacy">Política de Privacidade</button> '
       +'(aceite registrado na criação da sua conta).</p>';
   }
-  $("signup-body").innerHTML=html;
+  $("signup-body").innerHTML=(locked?signupHeroHTML(sg.cat):"")+html;
   if(sg.step===2){
     bindSlugPreview();
     bindCepFields("s",function(){captureSignupForm();saveSignupDraft(true)});
@@ -14314,6 +14562,7 @@ function pickSignupCat(c){
   var acc=currentAccount();
   if(!acc||acc.role!=="owner"){showOwnerAccount();toast("Crie sua conta de proprietário antes de cadastrar a loja.");return}
   if(state.signup.cat!==c){state.signup.cat=c;state.signup.services=null}
+  state.signup.locked=false;
   renderSignup();
   setTimeout(function(){
     if(state.signup.step===0){state.signup.step=1;renderSignup();window.scrollTo(0,0)}
@@ -14341,8 +14590,19 @@ function removeService(i){
 }
 function signupBack(){
   captureSignupForm();saveSignupDraft(true);
-  if(state.signup.step===0){openMyStores();return}
-  state.signup.step--;renderSignup();window.scrollTo(0,0);
+  var sg=state.signup;
+  if(sg.step===0||(sg.locked&&sg.step===1)){
+    /* primeira tela do cadastro: volta para onde ele foi aberto,
+       com o rascunho (e a categoria) guardados para retomar */
+    if(state.signupFrom==="tenant"&&tenantBiz()){showTenant();return}
+    if(state.signupFrom==="owner"){
+      var b=bizById(state.ownerBiz);
+      if(b&&bizIsExample(b)){loadTenantBySlug(bizSlug(b));return}
+      if(b){openOwner();return}
+    }
+    openMyStores();return;
+  }
+  sg.step--;renderSignup();window.scrollTo(0,0);
 }
 /* fase 1: criação da conta de proprietário (tela própria, antes do
    negócio). Conta criada = proprietário registrado + login automático;
@@ -14401,10 +14661,14 @@ async function createOwnerAccount(e){
       await cloudAfterAuth(data.user,nome);
       auditLog("Conta de proprietário criada (nuvem): "+nome+" ("+email+").");
       authSave();
-      state.signup={step:0,cat:null,
+      var intent=signupCatIntent();
+      state.signup={step:intent?1:0,cat:intent,locked:!!intent,
         data:{ownerNome:nome,ownerEmail:email,ownerFone:""},services:null};
-      setMode("owner");setAccent(null);renderSignup();showView("signup");
-      toast("Conta criada e autenticada. Agora cadastre seu negócio.");
+      setSignupCatIntent(null);
+      setMode("owner");renderSignup();showView("signup");
+      toast(intent
+        ?"Conta criada e autenticada. Agora cadastre "+signupCopy(intent).aSua+"."
+        :"Conta criada e autenticada. Agora cadastre seu negócio.");
       return true;
     }
     /* confirmação de e-mail exigida: conta criada, login só depois
@@ -14414,7 +14678,10 @@ async function createOwnerAccount(e){
     cloudMsg("login-cloud-msg",
       "Conta criada para "+email+". Enviamos um link de confirmação para o seu e-mail: "
       +"abra a caixa de entrada (e o spam), clique no link e depois entre aqui com e-mail e senha "
-      +"para cadastrar sua loja. Seu nome já fica salvo na conta.","ok");
+      +(signupCatIntent()
+        ?"para cadastrar "+signupCopy(signupCatIntent()).aSua
+        :"para cadastrar sua loja")
+      +". Seu nome já fica salvo na conta.","ok");
     toast("Conta criada! Confirme pelo link no seu e-mail para entrar.");
     return true;
   }catch(err){
@@ -14592,6 +14859,7 @@ async function publishBusiness(){
     ?"Loja real publicada com teste grátis de 7 dias: "+biz.name+" (dono: "+acc.email+")."
     :"Loja real cadastrada sem novo teste grátis: "+biz.name+" (dono: "+acc.email+").");
   clearSignupDraft(acc.id);
+  setSignupCatIntent(null);
   state.ownerBiz=biz.id;
   activateTenant(biz);
   authSave();renderListing();
@@ -25850,7 +26118,7 @@ document.addEventListener("click",function(e){
       var alvo=document.getElementById(arg);
       if(alvo)alvo.scrollIntoView({behavior:"smooth",block:"start"});
       break;}
-    case "open-signup":openSignup();break;
+    case "open-signup":openSignup(arg||null);break;
     case "open-owner":openOwner();break;
     case "go-home":goHome();break;
     case "open-business":openBusiness(arg,false,{direct:true});break;
@@ -25858,6 +26126,7 @@ document.addEventListener("click",function(e){
     case "booking-back":bookingBack();break;
     case "booking-next":bookingNext();break;
     case "signup-back":signupBack();break;
+    case "signup-change-cat":signupChangeCat();break;
     case "signup-next":signupNext();break;
     case "close-modal":closeModal();break;
     case "open-terms":e.preventDefault();openLegal("terms");break;
