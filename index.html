@@ -904,8 +904,22 @@ footer{color:#8f81bd}
   background:linear-gradient(92deg,#7CFC4D,#22e05a);border-radius:999px;padding:3px 10px}
 .notif-item{display:flex;gap:12px;width:100%;text-align:left;color:var(--ink);
   background:linear-gradient(170deg,#1a0e3a,#120826);border:1.5px solid #33206e;
-  border-radius:17px;padding:14px 15px;margin-bottom:10px;transition:border-color .15s}
+  border-radius:17px;padding:14px 15px;margin-bottom:10px;transition:border-color .15s;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .notif-item:hover{border-color:var(--violet)}
+.notif-item:active{border-color:var(--violet);transform:scale(.995)}
+.notif-item:focus-visible{outline:2.5px solid var(--neon);outline-offset:2px}
+.notif-item .ni-go{display:flex;align-items:center;gap:4px;margin-top:9px;
+  color:#7CFC4D;font-size:.82rem;font-weight:800}
+.push:focus-visible{outline:2.5px solid var(--neon);outline-offset:2px}
+/* agendamento aberto a partir de uma notificação: destaque na agenda */
+.notif-flash{outline:3px solid #22c55e!important;outline-offset:2px;
+  box-shadow:0 0 0 5px rgba(34,197,94,.35),0 0 26px rgba(34,197,94,.55)!important;
+  animation:notifFlash 1.1s ease 2;position:relative;z-index:3}
+@keyframes notifFlash{0%,100%{outline-color:#22c55e}50%{outline-color:#7CFC4D}}
+@media(prefers-reduced-motion:reduce){
+  .notif-flash{animation:none}
+  .notif-item:active{transform:none}}
 .notif-item.unread{border-color:#7c3aed;box-shadow:0 0 16px rgba(124,58,237,.32)}
 .notif-item .ni-ic{width:40px;height:40px;flex:none;border-radius:50%;display:grid;
   place-items:center;background:#25124d;color:#d8b4fe}
@@ -7910,7 +7924,7 @@ function empBkCardHTML(bk,perms){
     }
     actions='<div class="emp-actions">'+actions+'</div>';
   }
-  return '<article class="emp-card"><div class="emp-time"><b>'+esc(bk.time)+'</b>'
+  return '<article class="emp-card" data-emp-bk="'+esc(bk.id)+'"><div class="emp-time"><b>'+esc(bk.time)+'</b>'
     +'<span>até '+esc(end)+'</span></div>'
     +'<div class="grow"><h3>'+esc(bk.client)+'</h3>'
     +'<p>'+esc(bk.service)+' · '+durLabel(bk.dur)
@@ -10646,6 +10660,11 @@ async function cloudFetchMyNotifications(force){
     n.channel=r.channel||"whatsapp";
     n.recipient=r.recipient||null;
     n.professional=p.professional||null;
+    /* retrato do agendamento vindo da fila: o clique na central
+       direciona para o dia certo mesmo antes de a agenda carregar */
+    n.service=p.service||null;
+    n.startsAt=p.starts_at||null;
+    if(p.client_name)n.clientName=p.client_name;
     n.who=biz.name;
     n.at=new Date(r.created_at);
     n.seq=Math.floor(Date.parse(r.created_at)/1000);
@@ -12043,6 +12062,10 @@ function createNotification(audience,kind,bk){
     clientName:audience==="client"?bk.client:null,
     forDevice:audience==="client"?!!bk.isUserBooking:false,
     bookingId:bk.id,title:m.title,msg:m.msg,
+    /* retrato do agendamento: o clique abre a agenda neste dia mesmo
+       se o agendamento já tiver saído da lista atual */
+    service:bk.service,professional:bk.pro,date:bk.date,time:bk.time,
+    price:bk.price,status:bk.status,
     who:audience==="owner"?(b?b.name:""):bk.client,
     at:new Date(),read:false};
   state.notifications.push(n);
@@ -12069,8 +12092,10 @@ function processPushQueue(){
 function showPush(n){
   var el=document.createElement("button");
   el.type="button";el.className="push";
-  el.setAttribute("data-action","open-notifs");
-  el.setAttribute("aria-label","Notificação: "+n.title+" Abrir central de notificações");
+  el.setAttribute("data-action","notif-open");
+  el.setAttribute("data-arg",n.id);
+  el.setAttribute("aria-label","Notificação: "+n.title
+    +(n.bookingId?" Abrir o agendamento relacionado":" Abrir a mensagem"));
   el.innerHTML='<span class="p-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 10.5c.5 2.5 2.5 4.5 5 5l1.5-1.5 2.5 1c-.3 1.5-1.5 2.5-3 2.5-4.5 0-8.5-4-8.5-8.5 0-1.5 1-2.7 2.5-3l1 2.5z" fill="currentColor" stroke="none"/></svg></span>'
     +'<span class="p-main"><span class="p-top"><span>WhatsApp · '
     +(n.audience==="owner"?"Para o dono":"Para o cliente")+'</span>'
@@ -12100,9 +12125,11 @@ function notifSection(audience,title,icon,emptyText){
     +'</div>';
   if(!list.length)return html+'<div class="notif-empty">'+emptyText+'</div>';
   return html+list.map(function(n){
+    var go=n.bookingId?"Ver na agenda":"Abrir mensagem";
     return '<button class="notif-item kind-'+n.kind+(n.read?"":" unread")+'" type="button" '
-      +'data-action="notif-read" data-arg="'+n.id+'">'
-      +'<span class="ni-ic">'+NOTIF_ICONS[n.kind]+'</span>'
+      +'data-action="notif-open" data-arg="'+n.id+'" '
+      +'aria-label="'+esc(n.title)+'. '+go+'">'
+      +'<span class="ni-ic">'+(NOTIF_ICONS[n.kind]||NOTIF_ICONS.reminder)+'</span>'
       +'<span class="ni-main"><span class="ni-top"><span class="ni-title">'+esc(n.title)+'</span>'
       +'<span class="ni-time">'+fmtNotifTime(n.at)+'</span></span>'
       +'<span class="ni-msg" style="display:block">'+esc(n.msg)+'</span>'
@@ -12111,6 +12138,7 @@ function notifSection(audience,title,icon,emptyText){
       +(notifQueueLine(n)
         ?'<span class="ni-queue" style="display:block">'+esc(notifQueueLine(n))+'</span>'
         :"")
+      +'<span class="ni-go">'+go+' <span aria-hidden="true">›</span></span>'
       +'</span>'
       +'<span class="ni-dot"></span></button>';
   }).join("");
@@ -12128,7 +12156,8 @@ function renderNotifCenter(){
 }
 function openNotifs(){
   $("notif-sub").textContent=state.mode==="owner"
-    ?"Avisos do seu negócio, em tempo real":"Seus avisos de agendamento";
+    ?"Toque num aviso para ver o agendamento na agenda"
+    :"Toque num aviso para ver seu agendamento";
   $("notif-foot-text").textContent=state.mode==="owner"
     ?(CLOUD.session
       ?"Avisos reais da sua loja, lidos do banco. Cada agendamento grava confirmação e lembrete de 1 hora antes na fila do WhatsApp da loja e, se a profissional tiver e-mail cadastrado, o aviso dela na fila de e-mail. Os disparos automáticos estão em ativação — por enquanto o cliente também pode avisar pelo botão de WhatsApp da loja."
@@ -12150,10 +12179,186 @@ function markAllRead(){
     if(n.audience===aud&&notifVisible(n)){n.read=true;cloudMarkNotifRead(n)}});
   updateBell();renderNotifCenter();
 }
-function notifRead(id){
-  var n=state.notifications.filter(function(x){return x.id===id})[0];
-  if(n&&notifVisible(n)){n.read=true;cloudMarkNotifRead(n);updateBell();renderNotifCenter()}
+/* ----- clique na notificação: abre o agendamento relacionado -----
+   Marca como lida e direciona: dono cai na agenda da loja, no dia do
+   agendamento, com o card destacado e o detalhe aberto (cliente,
+   serviço, profissional, data/hora, valor e status). Vale para novo
+   agendamento, cancelamento, alteração e lembrete. Aviso sem
+   agendamento (ou cujo agendamento não existe mais) abre o detalhe
+   da própria mensagem. */
+function notifBooking(n){
+  if(!n||!n.bookingId)return null;
+  var matches=state.bookings.filter(function(x){
+    return x.id===n.bookingId||(x.cloudId&&x.cloudId===n.bookingId)});
+  if(matches.length<2)return matches[0]||null;
+  /* id repetido em aparelho antigo: vale o agendamento que bate com
+     o retrato guardado na notificação */
+  var best=matches[0],bestScore=-1;
+  matches.forEach(function(x){
+    var score=0;
+    if(n.date&&x.date===n.date)score++;
+    if(n.time&&x.time===n.time)score++;
+    if(n.service&&x.service===n.service)score++;
+    if(n.professional&&x.pro===n.professional)score++;
+    if(n.clientName&&x.client===n.clientName)score++;
+    if(score>bestScore){bestScore=score;best=x}
+  });
+  return best;
 }
+function notifDateOf(n,bk){
+  if(bk&&bk.date)return bk.date;
+  if(n.date)return n.date;
+  if(n.startsAt&&typeof cloudSPParts==="function")
+    return cloudSPParts(n.startsAt).date;
+  return null;
+}
+function notifFlashBooking(bkId){
+  var el=document.querySelector('[data-gx-bk="'+bkId+'"]')
+    ||document.querySelector('[data-gx-fit-row="'+bkId+'"]')
+    ||document.querySelector('[data-emp-bk="'+bkId+'"]')
+    ||document.querySelector('.agenda-block[data-arg="'+bkId+'"]')
+    ||document.querySelector('.next-row[data-arg="'+bkId+'"]');
+  if(!el)return;
+  el.classList.add("notif-flash");
+  try{el.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}
+  /* o destaque espera o detalhe fechar: ao voltar para a agenda, o
+     agendamento continua marcado por alguns segundos */
+  var tries=0;
+  (function clearLater(){
+    setTimeout(function(){
+      if(document.getElementById("gx-modal-bg")&&++tries<15){clearLater();return}
+      el.classList.remove("notif-flash");
+    },tries?1600:5200);
+  })();
+}
+/* detalhe somente-leitura (cliente, funcionária e aviso sem
+   agendamento): mesmos campos do detalhe do dono, sem ações dele */
+function notifDetailModal(n,bk,note){
+  var b=bizById(n.biz);
+  var client=bk?bk.client:(n.clientName||n.who||"");
+  var service=bk?bk.service:(n.service||"");
+  var pro=bk?bk.pro:(n.professional||"");
+  var date=notifDateOf(n,bk);
+  var time=bk?bk.time:(n.time
+    ||(n.startsAt&&typeof cloudSPParts==="function"
+      ?cloudSPParts(n.startsAt).time:""));
+  var price=bk?bk.price:n.price;
+  var status=bk?(typeof salonStatus==="function"?salonStatus(bk):bk.status)
+    :(n.kind==="cancel"?"Cancelado":(n.status||""));
+  function row(label,value){
+    return value?'<div class="gx-row"><span>'+label+'</span><b>'
+      +esc(value)+'</b></div>':"";
+  }
+  var html='<div class="gx-modal-bg" id="gx-modal-bg" role="dialog" aria-modal="true" '
+    +'aria-label="Detalhes da notificação"><div class="gx-modal">'
+    +'<h3>'+esc(n.title)+'</h3>'
+    +'<p class="fsub">'+esc(n.msg)+'</p>'
+    +'<div class="gx-rows">'
+    +row("Cliente",client)
+    +row("Serviço",service)
+    +row("Profissional",pro)
+    +row("Data e hora",date?fmtDate(date)+(time?" · "+time
+      +(bk&&bk.dur&&typeof endTime==="function"?"–"+endTime(bk):""):""):"")
+    +row("Valor",typeof price==="number"&&price?money(price):"")
+    +row("Status",status)
+    +row("Negócio",b?b.name:(n.who||""))
+    +row("Recebido em",fmtNotifTime(n.at))
+    +(notifQueueLine(n)?row("Fila de envio",notifQueueLine(n)):"")
+    +'</div>'
+    +(note?'<p class="fsub">'+esc(note)+'</p>':"")
+    +'<div class="gx-actions">'
+    +(n.audience==="owner"&&b&&ownsBiz(b)
+      ?'<button class="sbtn small" type="button" data-action="notif-open-agenda" '
+       +'data-arg="'+esc(b.id)+'">Ver agenda da loja</button>':"")
+    +(n.audience!=="owner"&&b
+      ?'<button class="sbtn small" type="button" data-action="notif-open-store" '
+       +'data-arg="'+esc(b.id)+'">Ver página da loja</button>':"")
+    +'<button class="sbtn ghost small" type="button" data-gx="close">Fechar</button>'
+    +'</div></div></div>';
+  if(typeof gxCloseModal==="function")gxCloseModal();
+  document.body.insertAdjacentHTML("beforeend",html);
+}
+/* dono: agenda da loja certa, no dia do agendamento, módulo Agenda,
+   sem filtro escondendo o card, detalhe aberto por cima */
+function notifGoOwnerAgenda(n,bk){
+  var b=bizById(bk?bk.biz:n.biz);
+  if(!b||!ownsBiz(b))return false;
+  var date=notifDateOf(n,bk);
+  state.ownerBiz=b.id;
+  if(date)state.ownerDate=date;
+  var p=typeof gxPanel==="function"?gxPanel(b):null;
+  if(p&&state[p.key]){
+    var st=state[p.key];
+    st.module="agenda";st.menu=false;st.q="";
+    if("fPro" in st)st.fPro="";
+    if("fSvc" in st)st.fSvc="";
+    if("tab" in st)st.tab="semana";
+    if("monthOffset" in st)st.monthOffset=0;
+    if(bk)st.selBk=bk.id;
+    if(typeof gxView!=="undefined")gxView[p.key]="dia";
+    if(typeof gxStatusF!=="undefined")gxStatusF[p.key]="";
+    if(typeof gxSearchF!=="undefined")gxSearchF[p.key]="";
+  }
+  openOwner();
+  return $("view-owner").classList.contains("active");
+}
+function notifOpen(id,retried){
+  var n=state.notifications.filter(function(x){return x.id===id})[0];
+  if(!n||!notifVisible(n))return;
+  if(!n.read){n.read=true;cloudMarkNotifRead(n)}
+  updateBell();
+  var bk=notifBooking(n);
+  /* agendamento real ainda não lido neste aparelho: busca no banco
+     uma vez antes de desistir de direcionar */
+  if(!bk&&n.bookingId&&!retried&&typeof CLOUD!=="undefined"&&CLOUD.session
+     &&typeof cloudFetchMyBookings==="function"){
+    closeNotifs();
+    toast("Abrindo o agendamento…");
+    cloudFetchMyBookings(true).then(function(){notifOpen(id,true)});
+    return;
+  }
+  closeNotifs();
+  /* painel da funcionária: direciona para a agenda dela */
+  var empView=$("view-employee");
+  if(empView&&empView.classList.contains("active")
+     &&typeof EMP!=="undefined"&&EMP.bookings){
+    var ebk=(EMP.bookings||[]).filter(function(x){
+      return x.id===n.bookingId||(x.cloudId&&x.cloudId===n.bookingId)})[0];
+    if(ebk){
+      var today=iso(new Date());
+      EMP.tab=ebk.date===today?"hoje":ebk.date>today?"proximos":"historico";
+      renderEmployee();
+      notifFlashBooking(ebk.id);
+      notifDetailModal(n,{client:ebk.client,service:ebk.service,
+        pro:(EMP.link&&EMP.link.name)||n.professional||"",
+        date:ebk.date,time:ebk.time,dur:ebk.dur,price:ebk.price,
+        status:typeof empBkStatus==="function"
+          ?empBkStatus(ebk).label:ebk.status},null);
+      return;
+    }
+  }
+  if(n.audience==="owner"){
+    if(bk&&notifGoOwnerAgenda(n,bk)){
+      notifFlashBooking(bk.id);
+      if(typeof gxOpenBooking==="function")gxOpenBooking(bk.id);
+      else notifDetailModal(n,bk,null);
+      return;
+    }
+    if(bk){notifDetailModal(n,bk,null);return}
+    /* sem agendamento na lista atual: agenda no dia do aviso (se
+       houver) + detalhe da mensagem, sem fingir que ele existe */
+    var went=notifGoOwnerAgenda(n,null);
+    notifDetailModal(n,null,n.bookingId
+      ?"Não encontrei esse agendamento na agenda atual — ele pode ter sido excluído. "
+       +(went?"A agenda está aberta no dia do aviso.":"")
+      :null);
+    return;
+  }
+  /* cliente/aluno: detalhe do próprio agendamento, sem ações do dono */
+  notifDetailModal(n,bk,bk?null:(n.bookingId
+    ?"Não encontrei esse agendamento neste aparelho.":null));
+}
+function notifRead(id){notifOpen(id)}
 $("notif-bg").addEventListener("click",function(e){if(e.target===this)closeNotifs()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeNotifs()});
 
@@ -12739,7 +12944,7 @@ async function confirmBooking(){
     return;
   }
   var booking={
-    id:"bk"+Date.now(),biz:b.id,date:s.date,time:s.time,client:nome,
+    id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,date:s.date,time:s.time,client:nome,
     service:sv.name,price:(sv.priceByPorte&&s.porte?sv.priceByPorte[s.porte]:sv.price),
     dur:sv.dur,pro:proName,status:"Confirmado",
     pet:petLabel,obs:obs,phone:$("f-whats").value.trim(),
@@ -15134,7 +15339,7 @@ function salonSaveForm(){
       state.salon.selBk=bk.id;state.ownerDate=date;
       done("Atendimento atualizado e sincronizado com a página pública.");
     }else{
-      var nb={id:"bk"+Date.now(),biz:b.id,date:date,time:time,client:clientName,service:svc.name,
+      var nb={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,date:date,time:time,client:clientName,service:svc.name,
         price:svc.price,dur:svc.dur,pro:pro,status:sfVal("sf-status"),pet:null,obs:sfVal("sf-obs"),
         code:"AF-"+Math.floor(1000+Math.random()*9000),reminderStatus:"programado"};
       state.bookings.push(nb);state.salon.selBk=nb.id;state.ownerDate=date;
@@ -16613,7 +16818,7 @@ function barberSaveForm(){
     if(conflict&&!encaixe){toast("Conflito: "+conflict+". Marque encaixe para forçar.");return}
     var bk=f.id?state.bookings.filter(function(x){return x.id===f.id})[0]:null;
     var isNew=!bk;
-    if(!bk){bk={id:"bk"+Date.now(),biz:b.id,code:"AF-"+Math.floor(1000+Math.random()*9000)};state.bookings.push(bk)}
+    if(!bk){bk={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,code:"AF-"+Math.floor(1000+Math.random()*9000)};state.bookings.push(bk)}
     bk.client=client;bk.phone=bfVal("bf-phone");bk.service=svc.name;bk.price=svc.price;bk.dur=svc.dur;
     bk.pro=pro;bk.date=date;bk.time=time;bk.status=bfVal("bf-status");bk.obs=bfVal("bf-obs");bk.pet=null;
     if(!d.clients.some(function(c){return c.name===client}))
@@ -16965,7 +17170,7 @@ function barberAction(action,arg){
           :"Nenhum barbeiro livre agora sem conflitar com a agenda.");
         break;
       }
-      var nbk={id:"bk"+Date.now(),biz:b.id,date:seedDate(),time:startTime,client:q.name,
+      var nbk={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,date:seedDate(),time:startTime,client:q.name,
         service:svc.name,price:svc.price,dur:svc.dur,pro:chosen.name,status:"Em atendimento",
         pet:null,obs:"Veio pela fila de espera",phone:q.phone,
         code:"AF-"+Math.floor(1000+Math.random()*9000),chairId:chair.id};
@@ -18413,7 +18618,7 @@ function petSaveForm(){
       state.pet.selBk=bk.id;state.ownerDate=date;
       done("Atendimento atualizado e sincronizado com a página pública.");
     }else{
-      var nb={id:"bk"+Date.now(),biz:b.id,date:date,time:time,client:tutorName,service:svc.name,
+      var nb={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,date:date,time:time,client:tutorName,service:svc.name,
         price:price,dur:dur,pro:pro,status:pfVal("pf-status"),
         pet:petName+" · porte "+porte.toLowerCase(),obs:pfVal("pf-obs"),
         code:"AF-"+Math.floor(1000+Math.random()*9000),reminderStatus:"programado"};
@@ -19979,7 +20184,7 @@ function nailsSaveForm(){
     if(conflict&&!encaixe){toast("Conflito: "+conflict+". Marque encaixe para forçar.");return}
     var bk=f.id?state.bookings.filter(function(x){return x.id===f.id})[0]:null;
     var isNew=!bk;
-    if(!bk){bk={id:"bk"+Date.now(),biz:b.id,code:"AF-"+Math.floor(1000+Math.random()*9000)};state.bookings.push(bk)}
+    if(!bk){bk={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,code:"AF-"+Math.floor(1000+Math.random()*9000)};state.bookings.push(bk)}
     bk.client=client;bk.service=svc.name;bk.price=svc.price;bk.dur=svc.dur;
     bk.pro=pro;bk.date=date;bk.time=time;bk.status=nfVal("nf-status");bk.obs=nfVal("nf-obs");bk.pet=null;
     if(!d.clients.some(function(c){return c.name===client}))
@@ -20350,7 +20555,7 @@ function nailsAction(action,arg){
           :"Nenhuma profissional livre agora sem conflitar com a agenda.");
         break;
       }
-      var nbk={id:"bk"+Date.now(),biz:b.id,date:seedDate(),time:startTime,client:q.name,
+      var nbk={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,date:seedDate(),time:startTime,client:q.name,
         service:svc.name,price:svc.price,dur:svc.dur,pro:chosen.name,status:"Em atendimento",
         pet:null,obs:"Veio pela fila de espera",phone:q.phone,
         code:"AF-"+Math.floor(1000+Math.random()*9000),stationId:station2.id};
@@ -21449,7 +21654,7 @@ function olharSaveForm(){
     if(conflict&&!encaixe){toast("Conflito: "+conflict+". Marque encaixe para forçar.");return}
     var bk=f.id?state.bookings.filter(function(x){return x.id===f.id})[0]:null;
     var isNew=!bk;
-    if(!bk){bk={id:"bk"+Date.now(),biz:b.id,code:"AF-"+Math.floor(1000+Math.random()*9000)};state.bookings.push(bk)}
+    if(!bk){bk={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,code:"AF-"+Math.floor(1000+Math.random()*9000)};state.bookings.push(bk)}
     bk.client=client;bk.service=svc.name;bk.price=svc.price;bk.dur=svc.dur;
     bk.pro=pro;bk.date=date;bk.time=time;bk.status=ofVal("of-status");bk.obs=ofVal("of-obs");bk.pet=null;
     if(!d.clients.some(function(c){return c.name===client}))
@@ -21835,7 +22040,7 @@ function olharAction(action,arg){
           :"Nenhuma profissional livre agora sem conflitar com a agenda.");
         break;
       }
-      var nbk={id:"bk"+Date.now(),biz:b.id,date:seedDate(),time:startTime,client:q.name,
+      var nbk={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,date:seedDate(),time:startTime,client:q.name,
         service:svc.name,price:svc.price,dur:svc.dur,pro:chosen.name,status:"Em atendimento",
         pet:null,obs:"Veio pela fila de espera",phone:q.phone,
         code:"AF-"+Math.floor(1000+Math.random()*9000),stationId:station2.id};
@@ -22691,7 +22896,7 @@ function stuReserve(b,d,st,classId,date){
   var status=vagas>0?"reservado":"espera";
   var bk=null;
   if(status==="reservado"){
-    bk={id:"bk"+Date.now(),biz:b.id,date:date,time:cls.time,client:st.name,
+    bk={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,date:date,time:cls.time,client:st.name,
       service:"Aula de "+cls.name.toLowerCase(),price:0,dur:cls.dur,pro:cls.pro,
       status:"Confirmado",pet:null,obs:"Reserva de aula coletiva pela área do aluno",
       phone:st.phone,code:"AF-"+Math.floor(1000+Math.random()*9000),payment:null};
@@ -24170,7 +24375,7 @@ function fitSaveForm(){
         &&overlaps(toMin(time),svc.dur,toMin(x.time),x.dur);
     })[0];
     if(clash){toast(pro+" já tem "+clash.service+" com "+clash.client+" às "+clash.time+".");return}
-    var bk={id:"bk"+Date.now(),biz:b.id,date:date,time:time,client:ffVal("ff-student"),
+    var bk={id:"bk"+Date.now()+"-"+Math.random().toString(36).slice(2,8),biz:b.id,date:date,time:time,client:ffVal("ff-student"),
       service:svc.name,price:svc.price,dur:svc.dur,pro:pro,status:"Confirmado",pet:null,
       obs:ffVal("ff-obs"),phone:"",code:"AF-"+Math.floor(1000+Math.random()*9000),payment:null};
     state.bookings.push(bk);
@@ -24896,7 +25101,18 @@ document.addEventListener("click",function(e){
     case "open-notifs":openNotifs();break;
     case "close-notifs":closeNotifs();break;
     case "mark-all-read":markAllRead();break;
-    case "notif-read":notifRead(arg);break;
+    case "notif-read":
+    case "notif-open":
+      if(el.classList.contains("push"))el.remove();
+      notifOpen(arg);break;
+    case "notif-open-agenda":{
+      if(typeof gxCloseModal==="function")gxCloseModal();
+      var nb=bizById(arg);
+      if(nb&&ownsBiz(nb)){state.ownerBiz=nb.id;openOwner()}
+      break;}
+    case "notif-open-store":
+      if(typeof gxCloseModal==="function")gxCloseModal();
+      openBusiness(arg,false,{direct:true});break;
     case "simulate-reminder":simulateReminder(arg);break;
     case "mode-owner":enterOwnerArea();break;
     case "mode-client":exitToClient();break;
