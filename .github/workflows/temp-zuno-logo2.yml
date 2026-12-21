@@ -1,0 +1,28 @@
+name: temp-zuno-logo2
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  logo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix em logo
+        run: |
+          python3 - << 'PY'
+          import re
+          s=open('index.html',encoding='utf-8').read()
+          orig=s
+          for a,b in [('Agenda<em>Fácil</em>','Zuno'),('AGENDA<em>FÁCIL</em>','ZUNO')]:
+              print(a,s.count(a)); s=s.replace(a,b)
+          print('Fácil remaining',s.count('Fácil'),'Zuno',s.count('Zuno'))
+          assert 'Agenda<em>' not in s
+          if s!=orig: open('index.html','w',encoding='utf-8').write(s); print('WRITTEN')
+          PY
+      - name: Commit and cleanup
+        run: |
+          git config user.name "raphaelricky4"
+          git config user.email "raphaelricky4@users.noreply.github.com"
+          git rm -f .github/workflows/temp-zuno-logo2.yml || true
+          git add index.html
+          git commit -m "Troca o logo para Zuno" && git push
