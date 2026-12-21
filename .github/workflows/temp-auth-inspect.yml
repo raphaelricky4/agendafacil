@@ -5,31 +5,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect auth and shop creation
+      - name: Inspect REST auth
         run: |
           python3 - <<'PY'
-          import re, collections
+          import re
           s=open('index.html',encoding='utf-8',errors='ignore').read()
-          print('SIZE',len(s))
           def clean(x):
-              x=re.sub(r'data:image/[^\'" )]+','<DATA_IMG>',x)
-              x=re.sub(r'eyJ[A-Za-z0-9_.-]{20,}','<JWT_MASKED>',x)
-              x=re.sub(r'sb_(publishable|secret)_[A-Za-z0-9_-]+',r'sb_\1_<MASKED>',x)
-              x=re.sub(r'https://[a-z0-9]{10,}\.supabase\.co','https://<PROJECT>.supabase.co',x)
-              x=re.sub(r'[A-Za-z0-9+/=_-]{90,}','<LONG_MASKED>',x)
+              x=re.sub(r'data:image/[^\'" )]+','<IMG>',x)
+              x=re.sub(r'eyJ[A-Za-z0-9_.-]{20,}','<JWT>',x)
+              x=re.sub(r'sb_(publishable|secret)_[A-Za-z0-9_-]+',r'sb_\1_<M>',x)
+              x=re.sub(r'https://[a-z0-9]{10,}\.supabase\.co','https://<PROJ>.supabase.co',x)
+              x=re.sub(r'[A-Za-z0-9+/=_-]{90,}','<LONG>',x)
               return re.sub(r'\s+',' ',x).strip()
-          print('SCRIPTS',re.findall(r'<script[^>]+src=[\'"]([^\'"]+)',s)[:20])
-          print('TABLES',collections.Counter(re.findall(r"\.from\(\s*['\"]([^'\"]+)",s)))
-          print('RPCS',collections.Counter(re.findall(r"\.rpc\(\s*['\"]([^'\"]+)",s)))
-          print('FUNCS',sorted(set(re.findall(r'function\s+([A-Za-z_$][\w$]*)\s*\(',s))))
-          pats=['createClient','SUPABASE','auth.signUp','auth.signIn','auth.getSession','auth.getUser','onAuthStateChange','emailRedirectTo','.insert(','.upsert(','trial','slug','?loja','URLSearchParams']
-          for p in pats:
+          pats=['auth/v1','rest/v1','/signup','grant_type','apikey','access_token','refresh_token','businesses','business_members','trial','cep','categoria','category','slug','owner_id','signUp','signInWithPassword','.insert(','fetch(','localStorage','sessionStorage','?loja','loja=']
+          for p in pats: print('COUNT',p,s.count(p))
+          funcs=sorted(set(re.findall(r'function\s+([A-Za-z_$][\w$]*)\s*\(',s)))
+          print('FUNCS_REL',[f for f in funcs if re.search(r'cloud|auth|login|cadastr|business|loja|owner|dono|signup|register|trial|slug|cep|categ|conta|session|sessao',f,re.I)])
+          print('CONSTS_REL',sorted(set(re.findall(r'(?:const|let|var)\s+([A-Za-z_$][\w$]*(?:SUPA|CLOUD|API|AUTH|SESSION)[\w$]*)',s))))
+          for p in ['auth/v1','grant_type','access_token','businesses','trial_']:
               ms=list(re.finditer(re.escape(p),s))
-              print('\n###',p,'count',len(ms))
+              print('PAT',p,len(ms))
               shown=0; last=-99999
               for m in ms:
-                  if m.start()-last<500: continue
+                  if m.start()-last<700: continue
                   last=m.start(); shown+=1
-                  if shown>8: break
-                  print('--- at',m.start(),clean(s[max(0,m.start()-350):m.start()+750]))
+                  if shown>7: break
+                  c=clean(s[max(0,m.start()-320):m.start()+680])
+                  print('AT',m.start(),c[:500])
+                  print('AT2',c[500:1000])
           PY
