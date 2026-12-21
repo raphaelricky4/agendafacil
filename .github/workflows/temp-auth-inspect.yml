@@ -12,8 +12,7 @@ jobs:
           python3 - <<'PY'
           s=open('index.html',encoding='utf-8').read()
           assert 'timerPainel' not in s
-          marker="notifyParent({ type: 'agendafacil:ponte-pronta' });"
-          p=s.find(marker)
+          p=s.rfind('ponte-pronta')
           print('MARKER',p)
           assert p!=-1
           end=s.find('})();',p)
