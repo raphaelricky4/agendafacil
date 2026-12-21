@@ -7,29 +7,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Add painel handler
+      - name: Tune painel handler
         run: |
           python3 - <<'PY'
           s=open('index.html',encoding='utf-8').read()
-          assert 'timerPainel' not in s
-          p=s.rfind('ponte-pronta')
-          print('MARKER',p)
-          assert p!=-1
-          end=s.find('})();',p)
-          print('END',end,repr(s[p:end+10]))
-          handler="""if (params.get('painel') === '1') {
-            var tentativas = 0;
-            var timerPainel = setInterval(function () {
-              tentativas++;
-              try {
-                var accPainel = (typeof currentAccount === 'function') ? currentAccount() : null;
-                if (accPainel && accPainel.role === 'owner') { clearInterval(timerPainel); enterOwnerArea(); }
-                else if (tentativas > 60) clearInterval(timerPainel);
-              } catch (e) { if (tentativas > 60) clearInterval(timerPainel); }
-            }, 500);
-          }
-          """
-          s=s[:end]+handler+s[end:]
+          a="{ clearInterval(timerPainel); enterOwnerArea(); }"
+          b="{ enterOwnerArea(); if (tentativas > 160) clearInterval(timerPainel); }"
+          print('A',s.count(a))
+          assert s.count(a)==1
+          s=s.replace(a,b)
+          s=s.replace('tentativas > 60','tentativas > 300')
           assert s.count('ZUNO_BRIDGE_V1')==1
           open('index.html','w',encoding='utf-8').write(s)
           import re
@@ -44,5 +31,5 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add index.html
-          git commit -m "Abre painel do dono apos ponte Zuno"
+          git commit -m "Ajusta abertura do painel apos ponte Zuno"
           git push
