@@ -29649,9 +29649,9 @@ if (params.get('painel') === '1') {
     tentativas++;
     try {
       var accPainel = (typeof currentAccount === 'function') ? currentAccount() : null;
-      if (accPainel && accPainel.role === 'owner') { clearInterval(timerPainel); enterOwnerArea(); }
-      else if (tentativas > 60) clearInterval(timerPainel);
-    } catch (e) { if (tentativas > 60) clearInterval(timerPainel); }
+      if (accPainel && accPainel.role === 'owner') { enterOwnerArea(); if (tentativas > 160) clearInterval(timerPainel); }
+      else if (tentativas > 300) clearInterval(timerPainel);
+    } catch (e) { if (tentativas > 300) clearInterval(timerPainel); }
   }, 500);
 }
 })();
