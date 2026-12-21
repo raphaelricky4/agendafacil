@@ -1,0 +1,30 @@
+name: temp-zuno-inspect
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect index
+        run: |
+          python3 - << 'PY'
+          import re
+          s=open('index.html',encoding='utf-8',errors='ignore').read()
+          print('SIZE',len(s))
+          t=re.sub(r'data:[^"\')\s]{80,}','DATAURI',s)
+          t=re.sub(r'[A-Za-z0-9+/=_-]{400,}','LONGTOKEN',t)
+          pats=[r'AgendaFácil',r'AgendaFacil',r'agendafacil',r'AGEND\w*',r'7\s*dias',r'sete dias',r'trial\w*',r'teste grátis',r'teste gratis',r'59,90',r'\.com\.br',r'\?loja=',r'localStorage\.(?:getItem|setItem|removeItem)\([^)]{0,80}\)',r'sessionStorage\.(?:getItem|setItem|removeItem)\([^)]{0,80}\)',r'\+\s*7\s*\*\s*24[^;]{0,60}',r'7\s*\*\s*24[^;]{0,60}',r'setDate\([^)]*\+\s*7[^)]*\)',r'86400000[^;]{0,60}',r'[^;]{0,60}86400000',r'assinatura\w*',r'expir\w*',r'venc\w*',r'plano_\w+',r'trial_\w+',r'<title>[^<]*</title>']
+          for p in pats:
+              ms=list(re.finditer(p,t,re.I))
+              print('\n===',p,'COUNT',len(ms))
+              seen=set()
+              for m in ms:
+                  ctx=t[max(0,m.start()-140):m.end()+140].replace('\n',' ')
+                  ctx=re.sub(r'\s+',' ',ctx)
+                  if ctx in seen: continue
+                  seen.add(ctx)
+                  print(ctx[:320])
+                  if len(seen)>=60: break
+          PY
