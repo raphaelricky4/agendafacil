@@ -29378,10 +29378,7 @@ window.addEventListener("pageshow",function(e){
      a pagina principal mesmo com link de loja na barra de endereco */
   if(e.persisted)handleRouteChange();
 });
-renderListing();
-cloudInit();
-
-
+;
 /* ZUNO_BRIDGE_V1 - Ponte segura Zuno -> AgendaFacil
    A pagina da Zuno abre esta pagina com ?ponte=zuno e envia os dados
    por postMessage (nunca por URL, para a senha nao ficar no historico/logs):
@@ -29648,6 +29645,11 @@ cloudInit();
     }, 500);
   }
 })();
+renderListing();
+cloudInit();
+
+
+
 
 </script>
 
