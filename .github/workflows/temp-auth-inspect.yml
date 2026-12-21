@@ -1,0 +1,35 @@
+name: temp-auth-inspect
+on: [push, workflow_dispatch]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect auth and shop creation
+        run: |
+          python3 - <<'PY'
+          import re, collections
+          s=open('index.html',encoding='utf-8',errors='ignore').read()
+          print('SIZE',len(s))
+          def clean(x):
+              x=re.sub(r'data:image/[^\'" )]+','<DATA_IMG>',x)
+              x=re.sub(r'eyJ[A-Za-z0-9_.-]{20,}','<JWT_MASKED>',x)
+              x=re.sub(r'sb_(publishable|secret)_[A-Za-z0-9_-]+',r'sb_\1_<MASKED>',x)
+              x=re.sub(r'https://[a-z0-9]{10,}\.supabase\.co','https://<PROJECT>.supabase.co',x)
+              x=re.sub(r'[A-Za-z0-9+/=_-]{90,}','<LONG_MASKED>',x)
+              return re.sub(r'\s+',' ',x).strip()
+          print('SCRIPTS',re.findall(r'<script[^>]+src=[\'"]([^\'"]+)',s)[:20])
+          print('TABLES',collections.Counter(re.findall(r"\.from\(\s*['\"]([^'\"]+)",s)))
+          print('RPCS',collections.Counter(re.findall(r"\.rpc\(\s*['\"]([^'\"]+)",s)))
+          print('FUNCS',sorted(set(re.findall(r'function\s+([A-Za-z_$][\w$]*)\s*\(',s))))
+          pats=['createClient','SUPABASE','auth.signUp','auth.signIn','auth.getSession','auth.getUser','onAuthStateChange','emailRedirectTo','.insert(','.upsert(','trial','slug','?loja','URLSearchParams']
+          for p in pats:
+              ms=list(re.finditer(re.escape(p),s))
+              print('\n###',p,'count',len(ms))
+              shown=0; last=-99999
+              for m in ms:
+                  if m.start()-last<500: continue
+                  last=m.start(); shown+=1
+                  if shown>8: break
+                  print('--- at',m.start(),clean(s[max(0,m.start()-350):m.start()+750]))
+          PY
