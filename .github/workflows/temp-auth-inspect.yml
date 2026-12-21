@@ -5,27 +5,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Diagnose main syntax
+        with:
+          fetch-depth: 0
+      - name: Diagnose syntax line
         run: |
+          git log --oneline -25
           python3 - <<'PY'
           import re
           s=open('index.html',encoding='utf-8',errors='ignore').read()
           opens=[m.start() for m in re.finditer(r'<script[^>]*>',s)]
           closes=[m.start() for m in re.finditer(r'</script>',s)]
-          print('OPENS',opens,'CLOSES',closes)
           main=s[opens[1]:closes[1]]
           main=main[main.find('>')+1:]
-          open('/tmp/main.js','w',encoding='utf-8').write(main)
-          b=main.find('/* ZUNO_BRIDGE_V1')
-          end=main.find('})();',b)+len('})();')
-          print('BRIDGE_IN_MAIN',b,end,end-b)
-          open('/tmp/bridge.js','w',encoding='utf-8').write(main[b:end])
-          open('/tmp/main-sem-ponte.js','w',encoding='utf-8').write(main[:b]+main[end:])
           linhas=main.splitlines()
-          print('MAIN_LINES',len(linhas))
-          for i in range(max(0,len(linhas)-30),len(linhas)):
-              print('LINE',i+1,repr(linhas[i][:220]))
+          for i in range(23980,24015):
+              if i < len(linhas): print('LINE',i+1,repr(linhas[i][:300]))
+          b=main.find('/* ZUNO_BRIDGE_V1')
+          print('BRIDGE_LINE',main[:b].count(chr(10))+1)
           PY
-          echo '--- bridge sozinha ---'; node --check /tmp/bridge.js && echo BRIDGE_OK || echo BRIDGE_ERRO
-          echo '--- main sem ponte ---'; node --check /tmp/main-sem-ponte.js && echo MAIN_SEM_PONTE_OK || echo MAIN_SEM_PONTE_ERRO
-          echo '--- main com ponte ---'; node --check /tmp/main.js && echo MAIN_OK || echo MAIN_ERRO
