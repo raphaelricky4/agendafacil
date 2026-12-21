@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect structures
+      - name: Inspect key segments
         run: |
           python3 - <<'PY'
           import re
@@ -19,10 +19,6 @@ jobs:
           def show(label,text):
               c=clean(str(text))
               for i in range(0,len(c),280): print(label,i//280,c[i:i+280])
-          print('TAIL_COUNTS',s.count('</body>'),s.count('</script>'),s.count('<script'))
-          show('TAIL',s[-1600:])
-          for pat in [r'CLOUD_CAT_TO_DB\s*=',r'var CLOUD',r'const CLOUD',r'SUPABASE\s*=']:
-              for i,m in enumerate(list(re.finditer(pat,s))[:2]): show('CTX'+str(i)+pat,s[max(0,m.start()-150):m.start()+700])
           def body_at(m):
               i=s.find('{',m.end()); d=0; q=None; esc=False
               for j in range(i,min(len(s),i+40000)):
@@ -40,8 +36,25 @@ jobs:
           funcs={}
           for m in re.finditer(r'(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(',s):
               if m.group(1) not in funcs: funcs[m.group(1)]=body_at(m)
-          print('SIGNUP_FUNCS',[n for n in funcs if 'signup' in n.lower() or 'owner' in n.lower()])
-          for t in ['cloudFetch','openSignup','captureSignupForm','cloudSlug','draftAddressParts','routeAfterLogin','enterOwnerArea','cloudLoadSession','cloudRefreshSession','signupCatIntent','currentAccount','saveSignupDraft','defaultSignupData']:
-              show('BODY_'+t,funcs.get(t,'NOTFOUND'))
-          for i,m in enumerate(list(re.finditer(r'\?loja=',s))[:5]): show('LOJA_CTX'+str(i),s[max(0,m.start()-450):m.start()+450])
+          show('CLOUDFETCH_HEAD',funcs.get('cloudFetch','')[:900])
+          show('SG_ASSIGN',' || '.join(re.findall(r'state\.signup\s*=\s*\{[^}]{0,300}\}',s)))
+          show('CAPTURE_HEAD',funcs.get('captureSignupForm','')[:1100])
+          for t in ['draftAddressParts','routeAfterLogin','enterOwnerArea','slugFromName','signupState','openModal','toast']:
+              show('BODY_'+t,funcs.get(t,'NOTFOUND')[:1400])
+          m=re.search(r'CLOUD_CAT_TO_DB\s*=\s*\{[^}]+\}',s)
+          if m: show('CAT_TO_DB',m.group(0))
+          m=re.search(r'RESERVED_SLUGS\s*=\s*\[[^\]]+\]',s)
+          if m: show('RESERVED',m.group(0))
+          b=funcs.get('cloudPublishBusiness','')
+          i=b.find('bizBody')
+          show('BIZBODY_SEG',b[max(0,i-700):i+1100] if i>=0 else b[:1500])
+          i=b.find('trialEnd')
+          show('TRIAL_SEG',b[max(0,i-500):i+700] if i>=0 else '')
+          b=funcs.get('createOwnerAccount','')
+          i=b.find('/auth/v1/signup')
+          show('SIGNUP_SEG',b[max(0,i-300):i+1200] if i>=0 else b[:1500])
+          b=funcs.get('cloudAfterAuth','')
+          show('AFTERAUTH',b[:2200])
+          for pat in [r'result\.eligible',r'enterOwnerArea\(',r'state\.signup=null']:
+              for i,m in enumerate(list(re.finditer(pat,s))[:4]): show('CTX'+pat+str(i),s[max(0,m.start()-350):m.start()+350])
           PY
