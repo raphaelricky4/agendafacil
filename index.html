@@ -8656,7 +8656,7 @@ async function saveStoreTheme(bizId){
    Fluxo do dono: SOU DONO abre só o login; sem login nenhum painel abre e
    cada proprietário só vê as lojas da própria conta. CADASTRAR MINHA LOJA
    cria a conta primeiro, depois categoria, plano e dados da loja; o teste
-   grátis de 7 dias começa na publicação e vale uma única vez por conta
+   grátis de 5 dias começa na publicação e vale uma única vez por conta
    (e-mail/telefone). Cada loja tem sua assinatura com ciclo mensal próprio:
    vencida sem pagamento confirmado, a loja fica INATIVA (some da busca do
    cliente, sem novos agendamentos e painel bloqueado, exceto a cobrança),
@@ -14130,7 +14130,7 @@ function cepWrapSettingsSave(panel){
 
 /* ================= cadastro: conta -> categoria -> plano -> loja =================
    Sem conta de proprietário vinculada não existe cadastro de loja. O teste
-   grátis de 7 dias começa na publicação e vale uma única vez por conta
+   grátis de 5 dias começa na publicação e vale uma única vez por conta
    (e-mail/telefone já usados não ganham novo teste). */
 var SIGNUP_LABELS=["Categoria","Plano","Seu negócio","Serviços e preços","Profissionais"];
 /* rascunho do cadastro por conta: sair no meio (ou fechar a página) não
@@ -14866,7 +14866,7 @@ async function publishBusiness(){
   var sub=subOf(biz.id);
   if(eligible){
     state.preview=true;
-    toast("Loja publicada na nuvem! Teste grátis de 7 dias iniciado — termina em "+fmtBR(sub.trialEnd)+".");
+    toast("Loja publicada na nuvem! Teste grátis de 5 dias iniciado — termina em "+fmtBR(sub.trialEnd)+".");
     openBusiness(biz.id);
   }else{
     state.preview=false;
