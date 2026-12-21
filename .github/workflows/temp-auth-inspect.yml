@@ -5,40 +5,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect owner panel
+      - name: Check bridge count and deploy
         run: |
           python3 - <<'PY'
-          import re
+          import re, urllib.request
           s=open('index.html',encoding='utf-8',errors='ignore').read()
-          def clean(x):
-              x=re.sub(r'eyJ[A-Za-z0-9_.-]{20,}','<JWT>',x)
-              x=re.sub(r'sb_(publishable|secret)_[A-Za-z0-9_-]+',r'sb_\1_<M>',x)
-              x=re.sub(r'https://[a-z0-9]{10,}\.supabase\.co','https://<PROJ>.supabase.co',x)
-              x=re.sub(r'[A-Za-z0-9+/=_-]{90,}','<LONG>',x)
-              return re.sub(r'\s+',' ',x).strip()
-          def show(label,text):
-              c=clean(str(text))
-              for i in range(0,len(c),280): print(label,i//280,c[i:i+280])
-          def body_at(m):
-              i=s.find('{',m.end()); d=0; q=None; esc=False
-              for j in range(i,min(len(s),i+40000)):
-                  c=s[j]
-                  if q:
-                      if esc: esc=False
-                      elif c=='\\': esc=True
-                      elif c==q: q=None
-                  elif c in '\'"`': q=c
-                  elif c=='{': d+=1
-                  elif c=='}':
-                      d-=1
-                      if d==0: return s[m.start():j+1]
-              return ''
-          funcs={}
-          for m in re.finditer(r'(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(',s):
-              if m.group(1) not in funcs: funcs[m.group(1)]=body_at(m)
-          for t in ['enterOwnerArea','routeAfterLogin','cloudInit']:
-              show('BODY_'+t,funcs.get(t,'NOTFOUND'))
-          b=funcs.get('publishBusiness','')
-          show('PUBLISH_TAIL',b[-1800:])
-          print('SHOWVIEW_FUNCS',[n for n in funcs if 'view' in n.lower() or 'owner' in n.lower()][:30])
+          print('BRIDGE_COUNT',s.count('ZUNO_BRIDGE_V1'))
+          print('BODY_CLOSE_COUNT',s.count('</body>'))
+          print('BRIDGE_POSITIONS',[m.start() for m in re.finditer('ZUNO_BRIDGE_V1',s)])
+          print('SIZE',len(s))
+          try:
+              req=urllib.request.Request('https://raphaelricky4.github.io/agendafacil/?ponte=zuno',headers={'User-Agent':'Mozilla/5.0'})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  body=r.read().decode('utf-8','ignore')
+                  print('DEPLOY_STATUS',r.status,'DEPLOY_BRIDGE_COUNT',body.count('ZUNO_BRIDGE_V1'),'DEPLOY_SIZE',len(body))
+          except Exception as e:
+              print('DEPLOY_ERROR',type(e).__name__,str(e)[:200])
           PY
