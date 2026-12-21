@@ -28882,8 +28882,7 @@ function cmStatementDoc(proName){
     +doc.innerHTML
     +'<p style="margin-top:22px;font-size:12px;color:#6d6390">Documento gerado pelo Zuno. '
     +'Para salvar em PDF, abra este arquivo e use Imprimir → Salvar como PDF.</p>'
-    +'
-</body></html>';
+    +'</body></html>';
   cmDownload("demonstrativo-comissoes-"+norm(proName).replace(/[^a-z0-9]+/g,"-")+".html",
     html,"text/html;charset=utf-8");
   toast("Demonstrativo baixado. Abra o arquivo e imprima ou salve em PDF.");
