@@ -1,0 +1,43 @@
+name: temp-zuno-logo
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  logo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix split logo brand
+        run: |
+          python3 - << 'PY'
+          import re
+          s=open('index.html',encoding='utf-8').read()
+          def ctx(pat,src,label):
+              t=re.sub(r'data:[^"\')\s]{80,}','DATAURI',src)
+              ms=list(re.finditer(pat,t)); print('\n##',label,pat,'COUNT',len(ms))
+              seen=set()
+              for m in ms:
+                  c=re.sub(r'\s+',' ',t[max(0,m.start()-170):m.end()+170].replace('\n',' '))
+                  if c in seen: continue
+                  seen.add(c); print(c[:380])
+                  if len(seen)>=60: break
+          ctx(r'Fácil',s,'BEFORE')
+          ctx(r'FÁCIL',s,'BEFORE')
+          orig=s
+          pats=[(r'(<span[^>]*>)Agenda(</span>\s*<span[^>]*>)Fácil(</span>)',r'\g<1>Zuno\g<3>'),(r'Agenda(<span[^>]*>)Fácil(</span>)','Zuno'),(r'Agenda(<b[^>]*>)Fácil(</b>)','Zuno'),(r'Agenda(<strong[^>]*>)Fácil(</strong>)','Zuno'),(r'Agenda\s+Fácil','Zuno'),(r'(<span[^>]*>)AGENDA(</span>\s*<span[^>]*>)FÁCIL(</span>)',r'\g<1>ZUNO\g<3>'),(r'AGENDA\s+FÁCIL','ZUNO')]
+          for p,r in pats:
+              s,n=re.subn(p,r,s); print('PAT',p,n)
+          ctx(r'Fácil',s,'AFTER')
+          print('Zuno',s.count('Zuno'))
+          if s!=orig:
+              open('index.html','w',encoding='utf-8').write(s); print('WRITTEN')
+          else:
+              print('NOCHANGE')
+          PY
+      - name: Commit and cleanup
+        run: |
+          git config user.name "raphaelricky4"
+          git config user.email "raphaelricky4@users.noreply.github.com"
+          git rm -f .github/workflows/temp-zuno-logo.yml || true
+          git add index.html
+          if git diff --cached --quiet; then echo "nothing"; else git commit -m "Troca o logo dividido para Zuno" && git push; fi
