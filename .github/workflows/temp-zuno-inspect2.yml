@@ -1,0 +1,28 @@
+name: temp-zuno-inspect2
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect trial and lock
+        run: |
+          python3 - << 'PY'
+          import re
+          s=open('index.html',encoding='utf-8',errors='ignore').read()
+          t=re.sub(r'data:[^"\')\s]{80,}','DATAURI',s)
+          t=re.sub(r'[A-Za-z0-9+/=_-]{400,}','LONGTOKEN',t)
+          pats=[r'addDaysTo\([^)]*\)',r'trialEnd[^;]{0,120}',r'trial_end[^,;]{0,120}',r'7\s*\*\s*86400000',r'86400000\s*\*\s*7',r"interval\s*'7[^']*'",r'7 days',r'document\.title[^;]{0,120}',r'navigator\.share[^}]{0,200}',r'storeFutureUrl[^}]{0,200}',r'PLATFORM_[A-Z_]+\s*=\s*"[^"]*"',r'MP_PLAN_NAME[^;]{0,120}',r'INATIV\w*[^<]{0,160}',r'bloque\w*[^<]{0,160}',r'subscription[^;]{0,160}',r'assinatura[^<]{0,160}',r'current_period_end[^,;]{0,100}',r'ends_at[^,;]{0,100}',r'expires_at[^,;]{0,100}',r'validUntil[^;]{0,120}',r'isActive[^;]{0,120}',r'status[^;]{0,80}trial[^;]{0,80}',r'trial[^;]{0,80}status[^;]{0,80}']
+          for p in pats:
+              ms=list(re.finditer(p,t,re.I))
+              print('\n===',p,'COUNT',len(ms))
+              seen=set()
+              for m in ms:
+                  ctx=t[max(0,m.start()-180):m.end()+180].replace('\n',' ')
+                  ctx=re.sub(r'\s+',' ',ctx)
+                  if ctx in seen: continue
+                  seen.add(ctx); print(ctx[:420])
+                  if len(seen)>=40: break
+          PY
