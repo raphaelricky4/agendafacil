@@ -29643,6 +29643,17 @@ window.addEventListener("pageshow",function(e){
       } catch(e){ if (tentativas > 30) clearInterval(timer); }
     }, 500);
   }
+if (params.get('painel') === '1') {
+  var tentativas = 0;
+  var timerPainel = setInterval(function () {
+    tentativas++;
+    try {
+      var accPainel = (typeof currentAccount === 'function') ? currentAccount() : null;
+      if (accPainel && accPainel.role === 'owner') { clearInterval(timerPainel); enterOwnerArea(); }
+      else if (tentativas > 60) clearInterval(timerPainel);
+    } catch (e) { if (tentativas > 60) clearInterval(timerPainel); }
+  }, 500);
+}
 })();
 renderListing();
 cloudInit();
