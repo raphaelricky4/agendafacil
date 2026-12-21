@@ -5,32 +5,49 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect REST auth
+      - name: Inspect structured
         run: |
           python3 - <<'PY'
-          import re
+          import re, collections
           s=open('index.html',encoding='utf-8',errors='ignore').read()
           def clean(x):
-              x=re.sub(r'data:image/[^\'" )]+','<IMG>',x)
               x=re.sub(r'eyJ[A-Za-z0-9_.-]{20,}','<JWT>',x)
               x=re.sub(r'sb_(publishable|secret)_[A-Za-z0-9_-]+',r'sb_\1_<M>',x)
               x=re.sub(r'https://[a-z0-9]{10,}\.supabase\.co','https://<PROJ>.supabase.co',x)
               x=re.sub(r'[A-Za-z0-9+/=_-]{90,}','<LONG>',x)
               return re.sub(r'\s+',' ',x).strip()
-          pats=['auth/v1','rest/v1','/signup','grant_type','apikey','access_token','refresh_token','businesses','business_members','trial','cep','categoria','category','slug','owner_id','signUp','signInWithPassword','.insert(','fetch(','localStorage','sessionStorage','?loja','loja=']
-          for p in pats: print('COUNT',p,s.count(p))
-          funcs=sorted(set(re.findall(r'function\s+([A-Za-z_$][\w$]*)\s*\(',s)))
-          print('FUNCS_REL',[f for f in funcs if re.search(r'cloud|auth|login|cadastr|business|loja|owner|dono|signup|register|trial|slug|cep|categ|conta|session|sessao',f,re.I)])
-          print('CONSTS_REL',sorted(set(re.findall(r'(?:const|let|var)\s+([A-Za-z_$][\w$]*(?:SUPA|CLOUD|API|AUTH|SESSION)[\w$]*)',s))))
-          for p in ['auth/v1','grant_type','access_token','businesses','trial_']:
-              ms=list(re.finditer(re.escape(p),s))
-              print('PAT',p,len(ms))
-              shown=0; last=-99999
-              for m in ms:
-                  if m.start()-last<700: continue
-                  last=m.start(); shown+=1
-                  if shown>7: break
-                  c=clean(s[max(0,m.start()-320):m.start()+680])
-                  print('AT',m.start(),c[:500])
-                  print('AT2',c[500:1000])
+          lits=re.findall(r"['\"`]([^'\"`]{1,180})['\"`]",s)
+          print('ENDPOINT_LITS',sorted(set(clean(x) for x in lits if '/v1/' in x or 'grant_type' in x)))
+          print('STORAGE_KEYS',sorted(set(re.findall(r"(?:localStorage|sessionStorage)\.(?:getItem|setItem|removeItem)\(\s*['\"]([^'\"]+)",s))))
+          print('PARAM_GET',sorted(set(re.findall(r"\.get\(\s*['\"]([A-Za-z_][\w-]*)['\"]\s*\)",s))))
+          print('KEY_TYPES',[('sb_pub',len(x)) for x in re.findall(r'sb_publishable_[A-Za-z0-9_-]+',s)], [('jwt',len(x)) for x in re.findall(r'eyJ[A-Za-z0-9_.-]{20,}',s)])
+          for pat in [r'\b\w*trial\w*\b',r'\b\w*cep\w*\b',r'\b\w*(?:categoria|category)\w*\b']:
+              print('IDENTS',pat,collections.Counter(x.lower() for x in re.findall(pat,s,re.I)).most_common(40))
+          m=re.search(r'\bCLOUD\s*=',s)
+          if m: print('CLOUD_CFG',clean(s[m.start():m.start()+500]))
+          def body(name):
+              m=re.search(r'(?:async\s+)?function\s+'+name+r'\s*\(',s)
+              if not m: return ''
+              i=s.find('{',m.end()); d=0; q=None; esc=False
+              for j in range(i,min(len(s),i+40000)):
+                  c=s[j]
+                  if q:
+                      if esc: esc=False
+                      elif c=='\\': esc=True
+                      elif c==q: q=None
+                  elif c in '\'"`': q=c
+                  elif c=='{': d+=1
+                  elif c=='}':
+                      d-=1
+                      if d==0: return s[m.start():j+1]
+              return s[m.start():i+40000]
+          targets=['cloudFetch','cloudSaveSession','cloudLoadSession','authInit','createOwnerAccount','cloudPublishBusiness','cloudWriteBusiness','cloudSelectBusiness','enterOwnerArea','cloudSlug','authEnsure']
+          for t in targets:
+              b=body(t)
+              print('FUNC',t,'len',len(b))
+              if not b: continue
+              print(' CALLS',sorted(set(re.findall(r'\b([A-Za-z_$][\w$]*)\s*\(',b))))
+              print(' KEYS',sorted(set(re.findall(r'\b([A-Za-z_$][\w$]*)\s*:',b))))
+              strs=sorted(set(clean(x) for x in re.findall(r"['\"`]([^'\"`]{2,100})['\"`]",b) if re.fullmatch(r'[A-Za-z0-9_./?=&%:+# -]+',x)))
+              print(' STRS',strs[:90])
           PY
