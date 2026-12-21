@@ -5,10 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect session and settings
+      - name: Inspect login publish settings
         run: |
           python3 - <<'PY'
-          import re, json, urllib.request, urllib.error
+          import re, urllib.request, urllib.error
           s=open('index.html',encoding='utf-8',errors='ignore').read()
           def clean(x):
               x=re.sub(r'eyJ[A-Za-z0-9_.-]{20,}','<JWT>',x)
@@ -19,11 +19,14 @@ jobs:
           def show(label,text):
               c=clean(str(text))
               for i in range(0,len(c),280): print(label,i//280,c[i:i+280])
-          mu=re.search(r"url\s*:\s*['\"](https://[^'\"]+\.supabase\.co)",s)
-          mk=re.search(r"anon\s*:\s*['\"]([^'\"]+)",s)
-          print('CLOUD_FOUND',bool(mu),bool(mk),'key_prefix',mk.group(1)[:15] if mk else None,'key_len',len(mk.group(1)) if mk else 0)
-          if mu and mk:
-              base,anon=mu.group(1),mk.group(1)
+          urls=sorted(set(re.findall(r'https://[a-z0-9]+\.supabase\.co',s)))
+          pubs=re.findall(r'sb_publishable_[A-Za-z0-9_-]+',s)
+          jwts=re.findall(r'eyJ[A-Za-z0-9_.-]{20,}',s)
+          print('SUPA_URLS',len(urls),'PUBKEYS',len(pubs),[len(x) for x in pubs],'JWTS',len(jwts),[len(x) for x in jwts])
+          for pat in [r'\bCLOUD\s*=',r'CLOUD_SESSION_KEY\s*=',r'\banon\b']:
+              for i,m in enumerate(list(re.finditer(pat,s))[:3]): show('CTX_'+pat+'_'+str(i),s[max(0,m.start()-200):m.start()+600])
+          if urls and (pubs or jwts):
+              base=urls[0]; anon=pubs[0] if pubs else jwts[0]
               def req(path,method='GET',extra=None):
                   h={'apikey':anon,'Authorization':'Bearer '+anon}
                   if extra: h.update(extra)
@@ -31,12 +34,10 @@ jobs:
                   try:
                       with urllib.request.urlopen(r,timeout=20) as resp: return resp.status,dict(resp.headers),resp.read().decode('utf-8','ignore')
                   except urllib.error.HTTPError as e: return e.code,dict(e.headers),e.read().decode('utf-8','ignore')
-              st,hd,body=req('/auth/v1/settings')
-              print('SETTINGS_STATUS',st); show('SETTINGS',body[:1200])
+              st,hd,body=req('/auth/v1/settings'); print('SETTINGS_STATUS',st); show('SETTINGS',body[:1400])
               st,hd,body=req('/auth/v1/signup','OPTIONS',{'Origin':'https://example.com','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'apikey,authorization,content-type'})
-              print('CORS_SIGNUP',st,hd.get('Access-Control-Allow-Origin'),hd.get('access-control-allow-origin'))
-              st,hd,body=req('/rest/v1/businesses?select=slug&limit=1')
-              print('ANON_BIZ_READ',st,'body_len',len(body))
+              print('CORS_SIGNUP',st,hd.get('Access-Control-Allow-Origin') or hd.get('access-control-allow-origin'))
+              st,hd,body=req('/rest/v1/businesses?select=slug&limit=1'); print('ANON_BIZ_READ',st,'len',len(body))
           def body_at(m):
               i=s.find('{',m.end()); d=0; q=None; esc=False
               for j in range(i,min(len(s),i+40000)):
@@ -54,15 +55,10 @@ jobs:
           funcs={}
           for m in re.finditer(r'(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(',s):
               if m.group(1) not in funcs: funcs[m.group(1)]=body_at(m)
-          print('AUTHFUNCS',[(n,len(b)) for n,b in funcs.items() if 'auth/v1' in b or 'grant_type' in b])
-          print('PUBLISH_CALLERS',[n for n,b in funcs.items() if 'cloudPublishBusiness(' in b and n!='cloudPublishBusiness'])
-          show('STORAGE',' '.join(sorted(set(re.findall(r"(?:localStorage|sessionStorage)\.(?:getItem|setItem|removeItem)\(\s*['\"]([^'\"]+)",s)))))
-          for t in ['cloudRefresh','cloudSaveSession','authInit','enterOwnerArea','openBizSignup']:
+          print('REFRESH_FUNCS',[n for n,b in funcs.items() if 'grant_type=refresh_token' in b])
+          print('SESSIONKEY_FUNCS',[n for n,b in funcs.items() if 'CLOUD_SESSION_KEY' in b])
+          for t in ['submitLogin','publishBusiness','draftAddressParts','validSignupCat']:
               show('BODY_'+t,funcs.get(t,'NOTFOUND'))
-          for i,m in enumerate(re.finditer(r'cloudPublishBusiness\s*\(',s)):
-              if i<4: show('PUBCALL'+str(i),s[max(0,m.start()-650):m.start()+650])
-          for i,m in enumerate(list(re.finditer(r'\bsg\s*=',s))[:4]):
-              show('SGDEF'+str(i),s[max(0,m.start()-250):m.start()+750])
-          m=re.search(r'access_token',s)
-          if m: show('FIRST_TOKEN_CTX',s[max(0,m.start()-900):m.start()+900])
+          m=re.search(r'CATEGORIES\s*=',s)
+          if m: show('CATEGORIES',s[m.start():m.start()+1600])
           PY
