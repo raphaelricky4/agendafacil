@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect categories session
+      - name: Inspect owner panel
         run: |
           python3 - <<'PY'
           import re
@@ -36,18 +36,9 @@ jobs:
           funcs={}
           for m in re.finditer(r'(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(',s):
               if m.group(1) not in funcs: funcs[m.group(1)]=body_at(m)
-          m=re.search(r'CATEGORIES\s*=',s)
-          if m: show('CATEGORIES_HEAD',s[m.start():m.start()+1500])
-          m=re.search(r'CLOUD_CAT_TO_DB\s*=\s*\{[^}]+\}',s)
-          if m: show('CAT_TO_DB',m.group(0))
-          for t in ['cloudSaveSession','cloudInit','normalizeSlug','validSignupCat']:
-              show('BODY_'+t,funcs.get(t,'NOTFOUND')[:1600])
-          print('TERMS_VERSION',re.findall(r'TERMS_VERSION\s*=\s*[^;,}]+',s)[:3])
-          b=funcs.get('createOwnerAccount','')
-          i=b.find('terms_acceptances')
-          show('TERMS_SEG',b[max(0,i-500):i+500] if i>=0 else 'none')
-          print('PUBLISH_SUCCESS_FUNCS',[n for n,b in funcs.items() if 'result.eligible' in b])
-          for n,b in funcs.items():
-              if 'result.eligible' in b: show('SUCCESS_'+n,b[:2600])
-          print('CAT_SERVICES_FUNCS',[n for n,b in funcs.items() if 'CATEGORIES[' in b and 'services' in b][:20])
+          for t in ['enterOwnerArea','routeAfterLogin','cloudInit']:
+              show('BODY_'+t,funcs.get(t,'NOTFOUND'))
+          b=funcs.get('publishBusiness','')
+          show('PUBLISH_TAIL',b[-1800:])
+          print('SHOWVIEW_FUNCS',[n for n in funcs if 'view' in n.lower() or 'owner' in n.lower()][:30])
           PY
