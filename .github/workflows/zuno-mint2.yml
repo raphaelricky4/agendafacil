@@ -1,0 +1,41 @@
+name: zuno-mint2
+on:
+  push:
+    paths: ['.github/workflows/zuno-mint2.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strengthen mint signup visual
+        run: |
+          python3 - <<'PY'
+          s=open('index.html',encoding='utf-8').read()
+          css="""<style id="zuno-owner-signup-mint2">
+          #view-owner-account{background:radial-gradient(720px 420px at 12% -6%,rgba(45,212,191,.30),transparent 62%),radial-gradient(680px 460px at 102% 8%,rgba(56,189,248,.24),transparent 60%),linear-gradient(160deg,#f7fdf8 0%,#e9f8ef 52%,#eaf4ff 100%)!important;color:#173f31!important}
+          #view-owner-account .login-card{background:rgba(255,255,255,.97)!important;border:1px solid #d8efe1!important;box-shadow:0 24px 60px rgba(16,94,66,.15)!important}
+          #view-owner-account .login-icon,#view-owner-account .auth-icon,#view-owner-account .card-icon,#view-owner-account .icon-badge{background:linear-gradient(135deg,#10b981,#2dd4bf 60%,#38bdf8)!important;color:#fff!important;box-shadow:0 14px 30px rgba(16,185,129,.32)!important}
+          #view-owner-account p,#view-owner-account .login-sub,#view-owner-account .login-note{color:#527364!important}
+          #view-owner-account a{color:#0f766e!important}
+          #view-owner-account .terms-box,#view-owner-account .terms-check,#view-owner-account .check-row,#view-owner-account label:has(>input[type=checkbox]),#view-owner-account label:has(input[type=checkbox]){background:#f0faf4!important;border:1px solid #d3eddd!important;border-radius:16px!important;color:#406657!important}
+          #view-owner-account .login-switch{background:#e7f7ef!important;border:1px solid #bfe9d2!important;color:#0b6b4f!important}
+          #view-owner-account .btn-violet{background:linear-gradient(92deg,#0fb981,#22c55e 52%,#2dd4bf)!important;color:#fff!important}
+          #view-owner-account .entry-top,#view-owner-account .entry-top *{color:#123c2e!important}
+          #view-owner-account .btn-ghost{background:rgba(255,255,255,.9)!important;border:1px solid #cfe8da!important;color:#17604a!important}
+          </style>"""
+          assert 'zuno-owner-signup-mint2' not in s
+          assert 'open-owner-login' in s
+          s=s.replace('</head>',css+chr(10)+'</head>',1)
+          open('index.html','w',encoding='utf-8').write(s)
+          print('MINT2 OK')
+          PY
+      - name: Commit visual
+        run: |
+          git config user.name "raphaelricky4"
+          git config user.email "raphaelricky4@users.noreply.github.com"
+          git rm -q .github/workflows/zuno-mint2.yml
+          git add index.html
+          git commit -m "Reforça visual verde claro do cadastro"
+          git push origin HEAD:main
