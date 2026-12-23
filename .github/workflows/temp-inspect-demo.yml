@@ -1,0 +1,28 @@
+name: temp-inspect-demo
+on:
+  push:
+    paths: ['.github/workflows/temp-inspect-demo.yml']
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect
+        run: |
+          python3 - <<'PY'
+          import re
+          s=open('index.html',encoding='utf-8',errors='ignore').read()
+          print('SIZE',len(s),'LINES',s.count(chr(10)))
+          def clean(x):
+              x=re.sub(r'[A-Za-z0-9+/=]{80,}','<B64>',x)
+              x=re.sub(r'(apiKey|password|senha)(["\']?\s*[:=]\s*["\'])[^"\']+','\\1\\2<REDACTED>',x,flags=re.I)
+              return x.replace(chr(10),' ')
+          kws=['navalha-de-ouro','bella-forma','bella-unha','amigo-fiel','olhar-perfeito','forca-neon','supabase','firebase','firestore','DEMO_LOJAS','lojasDemo','demonstracao','demonstração','isDemo','ehDemo','demo:','Personal trainer','Oficina','Clínica','Estética']
+          for kw in kws:
+              ms=list(re.finditer(re.escape(kw),s,re.I))
+              print('\n===',kw,len(ms))
+              for m in ms[:4]:
+                  print(clean(s[max(0,m.start()-300):m.start()+600]))
+                  print('---')
+          PY
