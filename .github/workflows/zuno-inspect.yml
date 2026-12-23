@@ -8,26 +8,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect signup code
+      - name: Inspect login routing
         run: |
           python3 - <<'PY'
-          import re
+          import re,collections
           s=open('index.html',encoding='utf-8',errors='ignore').read()
-          print('LEN',len(s),'LINES',s.count(chr(10)))
           def clean(t):
-              t=re.sub(r'[A-Za-z0-9+/=]{120,}','<LONG>',t)
-              return t
-          keys=['Já tem conta','Entrar com e-mail','Sou Funcionário','Sou funcionario','Criar minha conta','Criar senha','Confirmar senha','funcionário','funcionario','loginDono','dono','59,90','5 dias']
+              return re.sub(r'[A-Za-z0-9+/=]{120,}','<LONG>',t)
+          print('ACTIONS',collections.Counter(re.findall(r'data-action="([^"]+)"',s)).most_common())
+          keys=['open-login','open-owner','owner-account','owner-login','employee','Sou Funcion','showView','data-view','view-login','login-email','ownerEmail','owner-email']
           for k in keys:
               idx=[m.start() for m in re.finditer(re.escape(k),s,re.I)]
-              print('\n===KEY',k,'count',len(idx),'pos',idx[:20])
-              for i in idx[:6]:
-                  print('---CTX',i,'line',s.count(chr(10),0,i)+1)
-                  print(clean(s[max(0,i-700):i+700]))
-          print('\n===IDS')
-          for m in re.finditer(r'id="([^"]*(?:login|cadastro|func|dono|conta|entrar|signup|auth)[^"]*)"',s,re.I):
-              print(m.group(1), s.count(chr(10),0,m.start())+1)
-          print('\n===FUNCS')
-          for m in re.finditer(r'function\s+([A-Za-z0-9_$]*(?:login|entrar|cadastro|func|dono|conta|auth|signup)[A-Za-z0-9_$]*)',s,re.I):
-              print(m.group(1), s.count(chr(10),0,m.start())+1)
+              print('\n===KEY',k,'count',len(idx))
+              for i in idx[:8]:
+                  print('---CTX line',s.count(chr(10),0,i)+1)
+                  print(clean(s[max(0,i-600):i+900]))
           PY
