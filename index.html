@@ -8224,6 +8224,8 @@ function empMirrorAccount(user,link){
 /* funcionário logado (por qualquer porta) vai para a agenda dele,
    nunca para Minhas lojas/painel do dono */
 function empRouteIfEmployee(acc){
+  /* DONO PRIMEIRO: quem tem loja propria e nao entrou pelo caminho Sou Funcionario (EMP.intent) nunca cai na area de funcionario, mesmo com perfil salvo como employee e vinculo de profissional no mesmo e-mail. */
+  if(acc&&!EMP.intent&&BUSINESSES.some(function(b){return b.ownerId===acc.id;})){ if(acc.role==="employee"){acc.role="owner";try{persist();}catch(e){}} return false; }
   if(!acc||acc.role!=="employee"||!EMP.link)return false;
   if(EMP.link.access_status==="active"){openEmployeePanel();return true}
   openEmployeeLogin();
@@ -9547,7 +9549,7 @@ async function cloudAfterAuth(user,fallbackName){
     if(empLink){
       EMP.link=empLink;
       var ownsAny=BUSINESSES.some(function(b){return b.ownerId===user.id});
-      if(profile.role!=="admin"&&(EMP.intent||!ownsAny))acc.role="employee";
+      if(profile.role!=="admin"&&!ownsAny)acc.role="employee"; else if(ownsAny&&!EMP.intent&&acc.role==="employee")acc.role="owner";
     }
   }catch(e){}
   try{await cloudFetchMyBookings(true)}catch(e){}
@@ -9763,6 +9765,7 @@ function openOwnerLogin(){
   setTimeout(function(){var el=document.getElementById("login-email"); if(el) el.focus({preventScroll:true});},80);
 }
 function openLogin(){
+  EMP.intent=false; /* caminho do dono: intencao de funcionario antiga do aparelho nao manda aqui */
   cloudSanitizeLocalSession();
   var a=currentAccount();
   if(a&&!a.cloud){AUTH.session=null;a=null}
@@ -9785,7 +9788,7 @@ function openLogin(){
   if(em)setTimeout(function(){em.focus()},60);
 }
 async function submitLogin(e){
-  e.preventDefault();
+  e.preventDefault(); EMP.intent=false; /* formulario do dono */
   var email=$("login-email").value.trim().toLowerCase(),pass=$("login-pass").value;
   var okEmail=validEmail(email);
   $("e-login-email").classList.toggle("show",!okEmail);
