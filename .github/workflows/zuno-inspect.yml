@@ -16,14 +16,16 @@ jobs:
           s=open('index.html',encoding='utf-8').read()
           orig=s
           print('owner view ids',re.findall(r'id="(view-[^"]*owner[^"]*)"',s))
-          old_btn='<button type="button" class="login-switch" data-action="open-login">Já tem conta? Entrar com e-mail e senha</button>'
-          print('button count',s.count(old_btn))
-          assert s.count(old_btn)==1
-          s=s.replace(old_btn,old_btn.replace('open-login','open-owner-login'))
+          for m in re.finditer('Já tem conta',s):
+              print('BTNCTX',s[m.start()-220:m.start()+120].replace(chr(10),' '))
+          btnpat=re.compile(r'(<button[^>]*data-action=")open-login("[^>]*>\s*Já tem conta\? Entrar com e-mail e senha\s*</button>)')
+          print('button count',len(btnpat.findall(s)))
+          assert len(btnpat.findall(s))==1
+          s=btnpat.sub(r'\1open-owner-login\2',s)
           pat=re.compile(r'case\s+"open-login"\s*:')
           print('dispatch count',len(pat.findall(s)))
           assert len(pat.findall(s))>=1
-          s=pat.sub('case "open-owner-login": openOwnerLogin(); break;\n      case "open-login":',s,count=1)
+          s=pat.sub('case "open-owner-login": openOwnerLogin(); break;'+chr(10)+'      case "open-login":',s,count=1)
           fn='''function openOwnerLogin(){\n  try{ if(typeof EMP!=="undefined") EMP.intent=false; }catch(e){}\n  try{ setAccent(null); }catch(e){}\n  var t=document.getElementById("login-title"); if(t) t.textContent="Acesse sua loja";\n  var sub=document.getElementById("login-sub"); if(sub) sub.textContent="Entre com o e-mail e a senha da conta do dono para abrir o painel da sua loja.";\n  showView("login");\n  try{ cloudPing(true); }catch(e){}\n  setTimeout(function(){var el=document.getElementById("login-email"); if(el) el.focus({preventScroll:true});},80);\n}\n'''
           assert s.count('function openLogin(){')==1
           assert 'function openOwnerLogin' not in s
@@ -54,7 +56,7 @@ jobs:
           </style>"""
           assert 'zuno-owner-signup-mint' not in s
           assert '</head>' in s
-          s=s.replace('</head>',css+'\n</head>',1)
+          s=s.replace('</head>',css+chr(10)+'</head>',1)
           assert s.count('open-owner-login')==2, s.count('open-owner-login')
           assert 'Sou Funcionário' in s and '59,90' in s and 'Criar minha conta e continuar' in s
           assert s!=orig
