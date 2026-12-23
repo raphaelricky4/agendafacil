@@ -3,6 +3,8 @@ on:
   push:
     paths: ['.github/workflows/temp-inspect-demo.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -13,16 +15,26 @@ jobs:
           python3 - <<'PY'
           import re
           s=open('index.html',encoding='utf-8',errors='ignore').read()
-          print('SIZE',len(s),'LINES',s.count(chr(10)))
+          out=[]
+          out.append('SIZE %d LINES %d'%(len(s),s.count(chr(10))))
           def clean(x):
               x=re.sub(r'[A-Za-z0-9+/=]{80,}','<B64>',x)
-              x=re.sub(r'(apiKey|password|senha)(["\']?\s*[:=]\s*["\'])[^"\']+','\\1\\2<REDACTED>',x,flags=re.I)
-              return x.replace(chr(10),' ')
-          kws=['navalha-de-ouro','bella-forma','bella-unha','amigo-fiel','olhar-perfeito','forca-neon','supabase','firebase','firestore','DEMO_LOJAS','lojasDemo','demonstracao','demonstração','isDemo','ehDemo','demo:','Personal trainer','Oficina','Clínica','Estética']
+              x=re.sub(r'(apiKey|password|senha|anonKey)(["\']?\s*[:=]\s*["\'])[^"\']+','\\1\\2<REDACTED>',x,flags=re.I)
+              return x
+          out.append('FUNCS '+str(sorted(set(re.findall(r'function\s+(\w*(?:[Dd]emo|[Ee]xemplo)\w*)',s)))))
+          out.append('DATAARG '+str(sorted(set(re.findall(r'data-arg="([^"]*(?:demo|exemplo)[^"]*)"',s)))))
+          kws=['open-demo-example','CAT_ORDER','URLSearchParams','supabase','firebase','firestore','clinica','oficina','personal','estetica','trial','59.9','seedDemo','demoStore','lojaDemo','isDemo','ehDemo','DEMO_','exemplos']
           for kw in kws:
               ms=list(re.finditer(re.escape(kw),s,re.I))
-              print('\n===',kw,len(ms))
-              for m in ms[:4]:
-                  print(clean(s[max(0,m.start()-300):m.start()+600]))
-                  print('---')
+              out.append('\n=== %s %d'%(kw,len(ms)))
+              for m in ms[:3]:
+                  out.append(clean(s[max(0,m.start()-400):m.start()+2500]))
+                  out.append('---ENDCTX---')
+          open('inspect.txt','w',encoding='utf-8').write('\n'.join(out))
+          print('wrote')
           PY
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add inspect.txt
+          git commit -m 'temp inspect output' || echo sem-mudanca
+          git push
