@@ -1,36 +1,75 @@
-BUSINESSES
-navalha-de-ouro | barbearia | Barbearia Navalha de Ouro
-barba-e-navalha | barbearia | Barba & Navalha Barbearia
-corte-fino | barbearia | Barbearia Corte Fino
-dom-barba | barbearia | Dom Barba Club
-bella-forma | salao | Salão Bella Forma
-studio-lume | salao | Studio Lume Beleza
-espaco-vaidosa | salao | Espaço Vaidosa
-atelie-da-beleza | salao | Ateliê da Beleza
-amigo-fiel | petshop | Pet Shop Amigo Fiel
-bicho-solto | petshop | Pet Shop Bicho Solto
-patinhas | petshop | Patinhas Banho & Tosa
-cao-que-ria | petshop | Pet Shop Cão Que Ria
-bella-unha-esmalteria | unhas | Esmalteria Bella Unha
-unhas-da-lu-esmalteria | unhas | Unhas da Lu Esmalteria
-cor-e-brilho-esmalteria | unhas | Esmalteria Cor & Brilho
-unhas-e-arte-studio | unhas | Unhas & Arte Studio
-olhar-perfeito-studio | olhar | Studio Olhar Perfeito
-lash-e-brow-studio | olhar | Lash & Brow Studio
-studio-fio-a-fio | olhar | Studio Fio a Fio
-olhar-de-ouro-estetica | olhar | Olhar de Ouro Estética Facial
-forca-neon-academia | academia | Academia Força Neon
-studio-corpo-livre | academia | Studio Corpo Livre
-power-fit-academia | academia | Academia Power Fit
-cross-praia-fitness | academia | Cross Praia Fitness
 
-=== var CATEGORIES 1
-var CATEGORIES = {   barbearia:{label:"Barbearia",plural:"Barbearias",accent:"#b45309",
-imgs:["data:image/jpeg;base64,<B64>
+=== function bizIsExample 1
+function bizIsExample(b){   return !!b&&!b.isNew     &&(b.ownerId==="acc-demo"||b.ownerId==="acc-
+parceiros"||!b.ownerId); } var SEED_ID_PATTERNS={
+clients:/^(cl|bc|nc|oc)[0-7]$/,tutors:/^tu[0-6]$/,pets:/^pet[1-7]$/,   vaccines:/^vc[1-7]$/,
+products:/^(p[1-6]|bp[1-6]|pp[1-9]|np[1-8]|op[1-8]|fpr[1-8])$/,   coupons:/^(cp|bcp|pcp|ncp|ocp|fcp)[1-3]$/,
+campaigns:/^(cm|bcm|pcm|ncm|ocm|fcm)[1-3]$/,   plans:/^(pl[1-3]|pk[1-3]|npl[1-3]|opl[1-3]|fpl[1-6])$/,
+subscriptions:/^(sb[1-3]|ps[1-3]|nsb[1-3]|osb[1-3])$/,   queue:/^(q[1-2]|nq[1-2]|oq[1-2])$/,waitlist:/^w1$/,
+deliveries:/^dl1$/,sales:/^sl[1-2]$/,blocks:/^pbl1$/,   transactions:/^(tx-
+desp[1-2]|btx-d[1-2]|ptx-(d[1-2]|sl[1-2])|ntx-d[1-2]|otx-d[1-2]|ftx-(d[1-3]|v[1-2]|fpay\d{1,2}))$/,
+students:/^fs([1-9]|1[0-2])$/,payments:/^fpay([1-9]|1[0-8])$/,
+checkins:/^fck\d{1,3}$/,assessments:/^fas[1-7]$/,
+exercises:/^fex([1-9]|1[0-9]|2[0-8])$/,sheets:/^fsh[0-2]$/,
+workouts:/^fwk\d{1,2}$/,classes:/^fcl[1-8]$/,reservations:/^frs\d{1,3}$/,
+equipment:/^feq[1-8]$/,rooms:/^frm[1-4]$/,challenges:/^fch[1-3]$/ }; var SEED_REVIEW_TEXTS=[   "Degradê
+perfeito e sem espera, agendei pelo link.",   "Pigmentação natural, ambiente top.",   "Ótimo
 ---ENDCTX---
 
-=== function openDemoExample 1
-function openDemoExample(id){   var b=bizById(id);   if(!b)return;   loadTenantBySlug(bizSlug(b)); } function
+=== FLAGSHIP_IDS 4
+*/ var DEMO_OWNER_EMAIL="dono@agendafacil.demo"; var DEMO_ADMIN_EMAIL="admin@agendafacil.demo"; var
+FLAGSHIP_IDS=["bella-forma","navalha-de-ouro","amigo-fiel",   "bella-unha-esmalteria","olhar-perfeito-
+studio","forca-neon-academia"]; function passHash(s){var h=5381;for(var
+i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}return "h"+h.toString(36)} function authToday(){return
+iso(new Date())} function addDaysTo(s,n){var d=parseISO(s);d.setDate(d.getDate()+n);return iso(d)} function
+addMonthTo(s){var d=parseISO(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);   var last=new
+Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return iso(d)} function
+daysBetween(a,b){return Math.round((parseISO(b)-parseISO(a))/86400000)} function fmtBR(s){if(!s)return
+---ENDCTX---
+To(today,-35),trialUsed:true}];   var subs={};   BUSINESSES.forEach(function(b,i){     var
+flagship=FLAGSHIP_IDS.indexOf(b.id)>-1;     var ownerId=flagship?"acc-demo":"acc-parceiros";
+b.ownerId=ownerId;     var start=addDaysTo(today,-(12+(i%18)));     var trialEnd=addDaysTo(start,5);     var
+sub={bizId:b.id,ownerId:ownerId,plan:"Zuno Pro",price:59.9,
+start:start,trialStart:start,trialEnd:trialEnd,due:addMonthTo(trialEnd),
+status:"active",payments:[],suspended:false};     /* histórico de exemplo: primeira mensalidade confirmada
+após o teste */     sub.payments.push({id:"pay-"+b.id+"-1",date:trialEnd,amount:59.9,       method:"Mercado
+Pago",status:"confirmado",       note:"Mensalidade confirmada pelo gateway (exemplo da demonstração)."});
+subs[b.id]=sub;   });   /* exempl
+---ENDCTX---
+c)return; /* loja real de outro dono: sem assinatura local inventada */
+if(!b.ownerId)b.ownerId=FLAGSHIP_IDS.indexOf(b.id)>-1?"acc-demo":"acc-parceiros";     if(!AUTH.subs[b.id]){
+var today=authToday();       AUTH.subs[b.id]={bizId:b.id,ownerId:b.ownerId,plan:"Zuno Pro",
+price:AUTH.planPrice,start:today,trialStart:today,         trialEnd:addDaysTo(today,5),due:addDaysTo(today,5),
+status:"trial",payments:[],suspended:false};     }else if(!AUTH.subs[b.id].ownerId){
+AUTH.subs[b.id].ownerId=b.ownerId;     }   });
+if(AUTH.session&&!accountById(AUTH.session))AUTH.session=null;   refreshSubs(); } /* vencimento sem pagamento
+confirmado => INATIVA automática.    Loja real: manda a data/hora exata do banco (trial_ends_at no    teste,
+current_period_end na mensalidad
+---ENDCTX---
+o      seu endereço individual de exemplo. */   var grid=$("biz-grid");if(!grid)return;   var
+demos=FLAGSHIP_IDS.map(function(id){return bizById(id)}).filter(Boolean);   var count=$("list-count");
+if(count)count.textContent=demos.length+" sites de exemplo · demonstração";
+grid.innerHTML=demos.map(function(b,idx){     var paidPrices=b.services.map(function(x){return
+x.price}).filter(function(v){return v>0});     var
+fromPrice=paidPrices.length?Math.min.apply(null,paidPrices):0;     return '<article class="biz-card" style="--
+accent:'+esc(b.accent)+';animation-delay:'+(idx*55)+'ms">'       +'<div class="photo-wrap"><img class="photo"
+src="'+safeImgSrc(b.img)+'" alt="'+esc(b.alt)+'">'       +'<span class="photo-tag">'+esc(b.type)+' ·
+Demonstração</span>'       +'<span class="new-badge phot
+---ENDCTX---
+
+=== function loadTenantBySlug 1
+function loadTenantBySlug(slug,updateRoute){   slug=normalizeSlug(slug);   if(!slug){goPlatform();return null}
+state.tenantSlug=slug;state.tenantBizId=null;state.tenantStatus="loading";
+if(updateRoute!==false)setTenantRoute(slug);   showTenant();   var local=bizBySlug(slug);
+if(local&&!local.cloud){activateTenant(local,false);showTenant();return local}
+if(local&&local.cloud&&ownsBiz(local)){     activateTenant(local,false);showTenant();
+cloudFetchTenantBusiness(slug).then(function(fresh){       if(fresh&&state.tenantSlug===slug&&$("view-
+tenant").classList.contains("active"))renderTenant();     }).catch(function(){});     return local;   }   var
+fresh=null;   try{fresh=await cloudFetchTenantBusiness(slug)}catch(e){fresh=null}
+if(state.tenantSlug!==slug)return fresh;   if(fresh){activateTenant(fresh,false);showTenant();return fresh}
+if(local&&bizVisibleToClient(local)){activateTenant(local,false);showTenant();return local}
+state.tenantBizId=null;state.tenantStatus="notfound";showTenant();   return null; } function
+openDemoExample(id){   var b=bizById(id);   if(!b)return;   loadTenantBySlug(bizSlug(b)); } function
 goPlatform(fromHistory){   /* raiz = landing de vendas para donos (view-entry reformulada);      site de loja
 continua so pelo endereco individual (?loja=slug) */
 clearTenant(fromHistory?false:undefined);state.preview=false;setMode("owner");setAccent(null);
@@ -49,318 +88,226 @@ if(acc&&acc.role==="employee"){     toast("Seu acesso é de funcionário: o pain
 login. Você vê só a sua agenda.");     empRouteIfEmployee(acc);return;   }
 if(acc&&ownsBiz(b)){state.ownerBiz=b.id;openOwner();return}   if(acc&&!ownsBiz(b)){     toast("Você está
 logado em outra conta. Este painel é só do dono do "+b.name+".");     openMyStores();return;   }
+openLogin(); } /* ================= Sou Funcionário (terceiro
+---ENDCTX---
+
+=== function validSignupCat 1
+function validSignupCat(c){return !!(c&&CATEGORIES[c]&&SIGNUP_CAT_COPY[c])} function signupCopy(c){return
+SIGNUP_CAT_COPY[c]||SIGNUP_CAT_COPY.salao} /* categoria escolhida antes da conta existir (card/loja da
+categoria):    guardada neste aparelho para atravessar criação de conta, confirmação    de e-mail e login sem
+cair na tela de escolher categoria */ function signupCatIntent(){   var c=AUTH&&AUTH.pendingSignupCat;
+return validSignupCat(c)?c:null; } function setSignupCatIntent(c){   if(!AUTH)return;
+if(validSignupCat(c))AUTH.pendingSignupCat=c;   else delete AUTH.pendingSignupCat;   authSave(); } /*
+categoria do lugar de onde o cadastro foi aberto: painel de uma loja    ou site da loja (exemplo ou real).
+Página principal/conta = nenhuma. */ function signupContextCat(){   var
+cur=document.querySelector(".view.active");   if(!cur)return null;   var b=null;   if(cur.id==="view-
+owner")b=bizById(state.ownerBiz);   else if(cur.id==="view-tenant"||cur.id==="view-business"
+||cur.id==="view-booking"||cur.id==="view-success")b=tenantBiz()||state.biz;   return
+(b&&validSignupCat(b.category))?b.category:null; } function applySignupTheme(){   var
+sg=state.signup,view=$("view-signup");   var locked=!!(sg&&sg.locked&&validSignupCat(sg.cat));   if(view){
+if(locked){       var th=TENANT_THEMES[sg.cat];       view.setAttribute("data-cat",sg.cat);
+view.style.setProperty("--sg-accent",th.accent);       view.style.setProperty("--sg-dark",th.dark);
+view.style.setProperty
+---ENDCTX---
+
+=== function signupCopy 1
+function signupCopy(c){return SIGNUP_CAT_COPY[c]||SIGNUP_CAT_COPY.salao} /* categoria escolhida antes da conta
+existir (card/loja da categoria):    guardada neste aparelho para atravessar criação de conta, confirmação
+de e-mail e login sem cair na tela de escolher categoria */ function signupCatIntent(){   var
+c=AUTH&&AUTH.pendingSignupCat;   return validSignupCat(c)?c:null; } function setSignupCatIntent(c){
+if(!AUTH)return;   if(validSignupCat(c))AUTH.pendingSignupCat=c;   else delete AUTH.pendingSignupCat;
+authSave(); } /* categoria do lugar de onde o cadastro foi aberto: painel de uma loja    ou site da loja
+(exemplo ou real). Página principal/conta = nenhuma. */ function signupContextCat(){   var
+cur=document.querySelector(".view.active");   if(!cur)return null;   var b=null;   if(cur.id==="view-
+owner")b=bizById(state.ownerBiz);   else if(cur.id==="view-tenant"||cur.id==="view-business"
+||cur.id==="view-booking"||cur.id==="view-success")b=tenantBiz()||state.biz;   return
+(b&&validSignupCat(b.category))?b.category:null; } function applySignupTheme(){   var
+sg=state.signup,view=$("view-signup");   var locked=!!(sg&&sg.locked&&validSignupCat(sg.cat));   if(view){
+if(locked){       var th=TENANT_THEMES[sg.cat];       view.setAttribute("data-cat",sg.cat);
+view.style.setProperty("--sg-accent",th.accent);       view.style.setProperty("--sg-dark",th.dark);
+view.style.setProperty("--sg-on-accent",signupCopy(sg.cat).onAccent);     }else{
+view.removeAttribute("data-cat");       view.style.removeProperty("--sg-accent");
+view.style.removeProperty("--sg-dark");       view.style.removeProperty("--sg-on-accent");     }   }   var
+title=$("signup-title");   if(title)title.textContent=locked?signupCopy(sg.cat).title:"Cadastre seu negócio";
+if(locked)setAccent({accent:TENANT_THEMES[sg.cat].accent,     accentInk:signupCopy(sg.cat).onAccent});   else
+setAccent(null);   return locked; } function signupHeroHTML(cat){   var
+c=CATEGORIES[cat],th=TENANT_THEMES[cat];   return '<div class="sg-hero">'     +'<img
+src="'+safeImgSrc(c.imgs[0])+'" alt="'+esc(c.alt)+'">'     +'<div class="sg-hero-in"><div class="sg-hero-
+text">'     +'<span class="sg-hero-chip">'+esc(th.tag)+'</span>'     +'<p>'+esc(th.phrase)+'</p></div>'
++'<button class="sg-hero-change" type="button" data-action="signup-change-cat">Trocar categoria</button>'
++'</div></div>'; } function signupChangeCat(){   captureSignupForm();
+state.signup.locked=false;state.signup.step=0;   renderSignup();window.scrollTo(0,0); } function
+captureSignupForm(){   var sg=state.signup;   if(!sg)return;   if(sg.step===2&&$("s-nome")){     var
+addr=$("s-cep")?readCepFields("s"):draftAddressParts(sg.data);     sg.data=Object.assign({},sg.data,{
+ownerNome:$("s-owner-nome").value,ownerEmail:$("s-owner-email").value,       ownerFone:$("s-owner-
+fone").value,       nome:$("s-nome").value,slug:$("s-slug")?$("s-slug").value:"",
+cep:addr.cep,rua:addr.rua,numero:addr.numero,complemento:addr.complemento,
+bairro:addr.bairro,cidade:addr.cidade,uf:addr.uf,
+endereco:formatStoreAddress(addr),whats:$("s-whats").value,       horario:$("s-horario").value});   }else
+if(sg.step===3&&document.querySelector(".svc-name")){     sg.services=readServices();   }else
+if(sg.step===4&&$("s-pro0")){     sg.data.pros=[0,1,2].map(function(i){return $("s-pro"+i).value});   } }
+function showOwnerAccount(){   var acc=currentAccount();   setMode("owner");setAccent(null);   var note=$("
+---ENDCTX---
+
+=== clinica:{ 3
+clinica:{label:"Clínica",plural:"Clínicas",accent:"#0e7490", imgs:["<IMG>'http://www.w3.org/2000/svg'
+width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
+color='%230e7490'/><stop offset='1' stop-color='%2322d3ee'/></linearGradient></defs><rect width='1200'
+height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🏥</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
+width='1200' height='800' fill='%23ecfeff'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🩺</text></svg>"], alt:"Clínica com agenda de consultas e atendimentos", services:[
+{name:"Consulta inicial",price:150,dur:40,durLabel:"40 min"}, {name:"Retorno",price:90,dur:30,durLabel:"30
+min"}, {name:"Avaliação",price:120,dur:45,durLabel:"45 min"}, {name:"Exame / procedimento
+agendado",price:180,dur:60,durLabel:"1h"}, {name:"Sessão de acompanhamento",price:110,dur:50,durLabel:"50
+min"}], specs:["Clínica geral","Odontologia","Fisioterapia","Psicologia","Nutrição"],
+colors:["#0e7490","#0891b2","#0d9488","#2563eb","#65a30d"]},
+oficina:{label:"Oficina",plural:"Oficinas",accent:"#b45309", imgs:["<IMG>'http://www.w3.org/2000/svg'
+width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
+color='%2378350f'/><stop offset='1' stop-color='%23f59e0b'/></linearGradient></defs><rect width='1200'
+height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🔧</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
+width='1200' height='800' fill='%23fffbeb'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🚗</text></svg>"], alt:"Oficina mecânica com agenda de revisões e serviços", services:[
+{name:"Revisão programada",price:199,dur:90,durLabel:"1h30"}, {name:"Troca de óleo e
+filtros",price:149,dur:60,durLabel:"1h"}, {name:"Diagnóstico / avaliação",price:89,dur:45,durLabel:"45 min"},
+{name:"Freios (avaliação e troca)",price:249,dur:120,durLabel:"2h"}, {name:"Alinhamento e bal
+---ENDCTX---
+
+=== oficina:{ 3
+oficina:{label:"Oficina",plural:"Oficinas",accent:"#b45309", imgs:["<IMG>'http://www.w3.org/2000/svg'
+width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
+color='%2378350f'/><stop offset='1' stop-color='%23f59e0b'/></linearGradient></defs><rect width='1200'
+height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🔧</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
+width='1200' height='800' fill='%23fffbeb'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🚗</text></svg>"], alt:"Oficina mecânica com agenda de revisões e serviços", services:[
+{name:"Revisão programada",price:199,dur:90,durLabel:"1h30"}, {name:"Troca de óleo e
+filtros",price:149,dur:60,durLabel:"1h"}, {name:"Diagnóstico / avaliação",price:89,dur:45,durLabel:"45 min"},
+{name:"Freios (avaliação e troca)",price:249,dur:120,durLabel:"2h"}, {name:"Alinhamento e
+balanceamento",price:129,dur:60,durLabel:"1h"}, {name:"Ar-condicionado
+(higienização)",price:159,dur:60,durLabel:"1h"}], specs:["Mecânica geral","Freios e suspensão","Elétrica e
+diagnóstico","Troca de óleo","Alinhamento e balanceamento"],
+colors:["#b45309","#ea580c","#dc2626","#334155","#0f766e"]}, outro:{label:"Outro",plural:"Outros
+negócios",accent:"#6d28d9", imgs:["<IMG>'http://www.w3.org/2000/svg' width='1200'
+height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
+color='%236d28d9'/><stop offset='1' stop-color='%23ec4899'/></linearGradient></defs><rect width='1200'
+height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>✨</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
+width='1200' height='800' fill='%23faf5ff'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>📅</text></svg>"], alt:"Negócio com agenda de atendimentos e serviços", services:[
+{name:"Atendimento / consulta",price:80,dur:45,durLabel:"45 min"}, {name:"Serviço
+padrão",price:100,dur:60,durLabel:"1h"}, {name:"Avaliação inicial",pr
+---ENDCTX---
+
+=== function tenantEmployee 1
+function tenantEmployee(){   var b=tenantBiz();if(!b)return;   if(bizIsExample(b)){     var
+demoCatEmp=validSignupCat(b.category)?b.category:null;     openModal("Site de demonstração",       "Este é um
+negócio de exemplo, sem funcionários de verdade. Numa loja real, o dono cria o acesso no cadastro do
+profissional e ele entra por aqui para ver só a própria agenda.",
+demoCatEmp?signupCopy(demoCatEmp).cta:"Cadastrar minha loja",
+function(){clearTenant();openSignup(demoCatEmp)});     return;   }   EMP.intent=true;
+if(CLOUD.session&&CLOUD.user&&EMP.link      &&String(EMP.link.business_id)===String(b.cloudId||b.id)){
+openEmployeePanel();return;   }   openEmployeeLogin(); } function openEmployeeLogin(){   EMP.intent=true;
+var b=tenantBiz();   var sub=$("emp-login-sub");   if(sub)sub.textContent=b&&!bizIsExample(b)     ?"Entre com
+o e-mail e a senha de acesso que o dono cadastrou para você, para ver só a sua agenda no "+b.name+"."
+:"Entre com o e-mail e a senha de acesso que o dono cadastrou para você, para ver só a sua agenda.";
+setAccent(null);showView("employee-login");   var em=$("emp-login-email");
+if(em)setTimeout(function(){em.focus()},60); } /* vínculo do usuário logado com o cadastro de profissional:
+RPC de claim (reserva: liga pelo e-mail se a conta já existia) e,    de reserva, leitura do próprio
+professionals por user_id */ async function empFindLink(user){   if(!user||!CLOUD.session)return null;   try{
+var claimed=await cloudFetch("/rest/v1/rpc/employee_claim_access",       {method:"POST",body:{}});
+if(claimed&&claimed.professional_id)return empStripCommission(claimed);     if(claimed===null)return null;
+}catch(e){/* SQL/função ainda não rodado: tenta a leitura direta */}   try{     var rows=await
+cloudFetch("/rest/v1/professionals?user_id=eq."       +encodeURIComponent(user.id)
++"&select=id,business_id,name,specialty,email,photo_url,access_status"
++",perm_update_status:access_permissions->update_status"
++",perm_view_contact:access_permissions->view_client_contact"
++",perm_view_commission:access_permissions->view_commission&limit=1")||[];     var r=rows[0];     if(r)return
+empStripCommission(
+---ENDCTX---
+
+=== var BUSINESSES 1
+var BUSINESSES=BUSINESS_DEFS.map(makeBusiness); /* Salao de referencia do modulo completo: equipe e servicos
+proprios */ (function(){   var bella=BUSINESSES.filter(function(b){return b.id==="bella-forma"})[0];
+bella.pros=[     {name:"Carla Souza",spec:"Cabeleireira",color:"#7c3aed",atendimentos:["cabelo"]},
+{name:"Fernanda Lima",spec:"Colorista",color:"#db2777",atendimentos:["cabelo"]},     {name:"Juliana
+Alves",spec:"Manicure, sobrancelha e estética",color:"#16a34a",
+atendimentos:["manicure","pedicure","sobrancelha","cilios","estetica"]},     {name:"Rafael
+Costa",spec:"Barbeiro",color:"#2563eb",atendimentos:["cabelo"]}];   bella.services=[     {name:"Corte
+Feminino",price:90,dur:60,durLabel:"1h",cat:"Cabelo",desc:"Corte personalizado com finalização."},
+{name:"Coloração",price:220,dur:150,durLabel:"2h30",cat:"Coloração",desc:"Cor completa com tratamento pós-
+química."},     {name:"Escova + Hidratação",price:140,dur:90,durLabel:"1h30",cat:"Cabelo",desc:"Hidratação
+profunda e escova modelada."},
+{name:"Mechas",price:260,dur:150,durLabel:"2h30",cat:"Coloração",desc:"Mechas iluminadas com matização."},
+{name:"Limpeza de Pele",price:120,dur:60,durLabel:"1h",cat:"Estética",desc:"Limpeza profunda com peeling
+suave."},     {name:"Manicure",price:45,dur:45,durLabel:"45 min",cat:"Manicure",desc:"Cutilagem, esmaltação e
+hidratação."},     {name:"Pedicure",price:50,dur:45,durLabel:"45 min",cat:"Pedicure",desc:"Cutilagem,
+esfoliação e esmaltação dos pés."},     {name:"Extensão de cílios fio a
+fio",price:180,dur:120,durLabel:"2h",cat:"Cílios",desc:"Alongamento fio a fio com efeito natural."},
+{name:"Design de Sobrancelhas",price:45,dur:30,durLabel:"30 min",cat:"Estética",desc:"Design personalizado
+para o seu rosto."},     {name:"Corte e Escova",price:180,du
+---ENDCTX---
+
+=== BUSINESS_DEFS.map 1
+ces:cat.services.map(function(s){       return
+{name:s.name,price:s.price===0?0:round5(s.price*def.factor),dur:s.dur,durLabel:s.durLabel}}),
+pros:def.pros.map(function(name,i){       return
+{name:name,spec:cat.specs[i%cat.specs.length],color:cat.colors[i%cat.colors.length]}})}; } var
+BUSINESSES=BUSINESS_DEFS.map(makeBusiness); /* Salao de referencia do modulo completo: equipe e servicos
+proprios */ (function(){   var bella=BUSINESSES.filter(function(b){return b.id==="bella-forma"})[0];
+bella.pros=[     {name:"Carla Souza",spec:"Cabeleireira",color:"#7c3aed",atendimentos:["cabelo"]},
+{name:"Fernanda Lima",spec:"Colorista",color:"#db2777",atendimentos:["cabelo"]},     {name:"Juliana
+Alves",spec:"Manicure, sobrancelha e estética",color:"#16a34a",
+atendimentos:["manicure","pedicure","sobrancelha","cilios","estetica"]},     {name:"Rafael
+Costa",spec:"Barbeiro",color:"#2563eb",atendimentos:["cabelo"]}];   bella.services=[     {name:"Corte
+Feminino",price:90,dur:60,durLabel:"1h",cat:"Cabelo",desc:"Corte personalizado com finalização."},
+{name:"Coloração",price:220,dur:150,durLabel:"2h30",cat:"Coloração",desc:"Cor completa com tratamento pós-
+química."},     {name:"Escova + Hidratação",price:140,dur:90,durLabel:"1h30",cat:"Cabelo",desc:"Hidratação
+profunda e escova modelada."},
+{name:"Mechas",price:260,dur:150,durLabel:"2h30",cat:"Coloração",desc:"Mechas iluminadas com matização."},
+{name:"Limpeza de Pele",price:120,dur:60,durLabel:"1h",cat:"Estética",desc:"Limpeza profunda com peeling
+suave."},     {name:"Manicure",price:45,dur:45,durLabel:"45 min",cat:"Manicure",desc:"Cutilagem, esmaltação e
+hidratação."},     {name:"Pedicure",price:50,dur:45,durLabel:"45 min",cat:"Pedicure",desc:"Cutilagem,
+esfoliação e esmaltação dos pés."},     {name:"Extensão de cílios fio a
+fio",price:180,dur:120,durLabel:"2h",cat:"Cílios",desc:"Alongamento fio a fio com efeito natural."},
+{name:"Design de Sobrancelhas",price:45,dur:30,durLabel:"30 min",cat:"Estética",desc:"Design personalizado
+para o seu rosto."},     {name:"Corte e Escova",price:180,dur:90,durLabel:"
+---ENDCTX---
+
+=== function bizVisibleToClient 1
+function bizVisibleToClient(b){   refreshSubs();   var s=subOf(b.id);   if(b&&b.cloud){     /* loja real: quem
+manda é o is_published do banco; assinatura        vencida conhecida neste aparelho também tira da vitrine */
+if(s&&s.cloud&&(s.status==="inactive"||s.status==="suspended"))return false;
+if(b.isPublished!==undefined)return !!b.isPublished;   }   return
+!!s&&(s.status==="trial"||s.status==="active"); } function ownsBiz(b){   var
+a=currentAccount();if(!a||!b)return false;   return a.role==="admin"||b.ownerId===a.id; } function myStores(){
+var a=currentAccount();if(!a)return [];   return BUSINESSES.filter(function(b){return
+a.role==="admin"||b.ownerId===a.id}); } /* loja de exemplo (demonstração/parceiros) x loja de dono de verdade:
+conta/loja nova nasce 100% zerada em todos os módulos — nada de    cliente, agendamento, caixa, comissão,
+estoque, fila, avaliação ou    histórico de exemplo. Exemplo só nas lojas de demonstração. */ function
+bizIsExample(b){   return !!b&&!b.isNew     &&(b.ownerId==="acc-demo"||b.ownerId==="acc-
+parceiros"||!b.ownerId); } var SEED_ID_PATTERNS={
+clients:/^(cl|bc|nc|oc)[0-7]$/,tutors:/^tu[0-6]$/,pets:/^pet[1-7]$/,   vaccines:/^vc[1-7]
+---ENDCTX---
+
+=== function tenantClient 1
+function tenantClient(){   var b=tenantBiz();if(!b)return;   if(!bizVisibleToClient(b)){     toast("O
+agendamento online desta loja está temporariamente indisponível. Fale direto com a loja.");     return;   }
+if(b.category==="barbearia"){bbStartClient();return}   if(b.category==="salao"){slStartClient();return}
+setMode("client");openBusiness(b.id,false,{direct:true}); } function tenantOwner(){   var
+b=tenantBiz();if(!b)return;   if(bizIsExample(b)){     var demoCat=validSignupCat(b.category)?b.category:null;
+openModal("Site de demonstração",       "Este é um negócio de exemplo, sem acesso de dono. "       +(demoCat
+?"Cadastre "+signupCopy(demoCat).aSua+" para ter seu próprio endereço, página e painel — o cadastro abre
+direto na categoria, sem misturar com outras."         :"Cadastre sua loja para ter seu próprio endereço,
+página e painel."),       demoCat?signupCopy(demoCat).cta:"Cadastrar minha loja",
+function(){clearTenant();openSignup(demoCat)});     return;   }   var acc=currentAccount();
+if(acc&&acc.role==="employee"){     toast("Seu acesso é de funcionário: o painel do dono não abre com seu
+login. Você vê só a sua agenda.");     empRouteIfEmployee(acc);return;   }
+if(acc&&ownsBiz(b)){state.ownerBiz=b.id;openOwner();return}   if(acc&&!ownsBiz(b)){     toast("Você está
+logado em outra conta. Este painel é só do dono do "+b.name+".");     openMyStores();return;   }
 openLogin(); } /* ================= Sou Funcionário (terceiro acesso) =================    Começando pelo
 Salão (cadastro do profissional no painel do dono),    com a base comum pronta para as outras categorias:
 página da loja    ganha Sou Funcionário, login individual e painel só com os    atendimentos daquele
-profissional, naquela loja.     MODELO: nenhum cadastro duplicado. O acesso mora no MESMO    professionals do
-profissional:      user_id (auth.users), access_status      ('none'|'invited'|'active'|'inactive'|'revoked'),
-access_permissions jsonb {update_status, view_client_contact},      invited_at, invite_sent_at,
-access_updated_at.    O e-mail de notificações (professionals.email) é o e-mail de    acesso E, junto dele no
-cadastro, o dono define a SENHA de    acesso do funcionário (com confirmação e mostrar/ocultar). Ao    salvar,
-a conta nasce no Supabase Auth já confirmada e vinculada    (user_id + access_status='active'): o funcionário
-entra em Sou    Funcionário com esse e-mail + senha direto na agenda dele, sem    depender de convite por
-e-mail. O dono pode redefinir a senha    depois (campo opcional ao editar), ativar, desativar e revogar.    A
-senha digitada vai só na chamada à Edge Function: nunca é    salva em texto, nunca entra no
-estado/localStorage e nunca é    exibida depois. Desativar/revogar não apaga o profissional nem    o histórico
-de atendimentos.     ESTADO REAL: criar/redefinir a conta de OUTRA pessoa exige    service_role, que nunca
-pode ir para o navegador. Por isso a    criação passa pela Edge Function employee-access (código exato    no
----ENDCTX---
-
-=== function restoreDemo 1
-function restoreDemo(){   /* loja real nunca entra aqui: restaurar é só da vitrine de exemplo */   var
-cur=bizById(state.ownerBiz);   if(cur&&!bizIsExample(cur)){toast("Sua loja é real: nada foi restaurado nem
-apagado.");return}   openModal("Restaurar dados de demonstração?",     "Todos os cadastros, edições,
-agendamentos e lançamentos feitos nesta sessão serão apagados e a demonstração volta ao estado inicial.",
-"Sim, restaurar",     function(){       try{localStorage.removeItem("agendafacil-demo-v14")}catch(e){}
-state.bookings.forEach(function(bk){bk.reminderStatus="cancelado"});       if(DEMO_SNAPSHOT){
-BUSINESSES.length=0;         JSON.parse(DEMO_SNAPSHOT).forEach(function(x){BUSINESSES.push(x)});       }
-[SALON_DATA,BARBER_DATA,PET_DATA,NAILS_DATA,OLHAR_DATA,FIT_DATA].forEach(function(o){
-Object.keys(o).forEach(function(k){delete o[k]});       });       state.bookings=seedBookings();
-state.notifications=[];state.freed={};       state.salon.form=null;state.barber.form=null;state.pet.form=null;
-state.nails.form=null;state.olhar.form=null;state.fit.form=null;state.fit.selStudent=null;state.stu.workout=nu
-ll;       state.pet.cart=[];state.pet.selPet=null;state.pet.selTutor=null;       state.ownerDate=seedDate();
-if(!bizById(state.ownerBiz))state.ownerBiz=BUSINESSES[0].id;       AUTH=seedAuth();       if(typeof
-cloudSaveSession==="function"){cloudSaveSession(null);CLOUD.user=null;CLOUD.profile=null}
-setMode("client");       state.bookings.forEach(scheduleReminder);
-renderListing();updateBell();goEntry();       toast("Demonstração restaurada ao estado inicial.");     }); }
-document.addEventListener("click",function(e){   var el=e.target.closest?e.target.closest("[data-
-action]"):null;   if(!el||el.disabled)return;   var action=el.getAttribute("data-
-action"),arg=el.getAttribute("data-arg");   switch(action){     case "scroll-listing":
-e.preventDefault();       if(!$("view-entry").classList.contains("active"))goPlatform();
-setTimeout(function(){         var alvo=$("lp-exemplos");
-if(alvo)alvo.scrollIntoView({behavior:"smooth",block:"start"});       },30);       break;     case "scroll-
-to":{       var alvo=document.getElementById(arg);
-if(alvo)alvo.scrollIntoView({behavior:"smooth",block:"start"});       break;}     case "open-
-signup":openSignup(arg||null);break;     case "open-owner":openOwner();break;     case "go-
-home":goHome();break;     case "open-business":openBusiness(arg,fal
----ENDCTX---
-
-=== function demoExampleCard 0
-
-=== get('loja') 0
-
-=== navalha-de-ouro 19
-ype="button" data-action="open-demo-example" data-arg="bella-forma">Abrir site de exemplo →</button></div>
-</div>           </article>           <article class="lp-model" style="--lp-cat:#92400e" data-action="open-
-demo-example" data-arg="navalha-de-ouro">             <div class="lp-browser" aria-
-hidden="true"><i></i><i></i><i></i><span>…/navalha-de-ouro</span></div>             <div class="lp-model-
-photo"><img src="data:image/jpeg;base64,<B64>
----ENDCTX---
-div>             </div>           </article>           <article class="lp-model" style="--lp-cat:#92400e"
-data-action="open-demo-example" data-arg="navalha-de-ouro">             <div class="lp-browser" aria-
-hidden="true"><i></i><i></i><i></i><span>…/navalha-de-ouro</span></div>             <div class="lp-model-
-photo"><img src="data:image/jpeg;base64,<B64>
----ENDCTX---
-     <div class="lp-model-actions"><button class="lp-model-signup" type="button" data-action="open-signup"
-data-arg="barbearia">Cadastrar minha barbearia →</button><button class="lp-model-open" type="button" data-
-action="open-demo-example" data-arg="navalha-de-ouro">Abrir site de exemplo →</button></div>
-</div>           </article>           <article class="lp-model" style="--lp-cat:#a21caf" data-action="open-
-demo-example" data-arg="olhar-perfeito-studio">             <div class="lp-browser" aria-
-hidden="true"><i></i><i></i><i></i><span>…/olhar-perfeito-studio</span></div>
----ENDCTX---
-2563eb","#0d9488","#ea580c"]} }; var
-CAT_ORDER=["barbearia","salao","petshop","unhas","olhar","academia","clinica","oficina","outro"]; /* Cada
-assinante tem seu cadastro; a página dele é gerada pelo padrão da categoria. */ var BUSINESS_DEFS=[
-{id:"navalha-de-ouro",cat:"barbearia",name:"Barbearia Navalha de Ouro",bairro:"Tambaú",address:"Av. Epitácio
-Pessoa, 1234 · Tambaú, João Pessoa",rating:"4,9",reviews:312,dist:"1,2
-km",factor:1,img:0,pros:["Rafael","Lucas","Thiago"]},   {id:"barba-e-navalha",cat:"barbearia",name:"Barba &
-Navalha Barbearia",bairro:"Manaíra",address:"Av. Edson Ramalho, 450
----ENDCTX---
-issional.";     });     extra.forEach(function(sv){       b.services.push({name:sv.name,price:round5(sv.price*
-factor),dur:sv.dur,durLabel:sv.durLabel,cat:sv.cat,desc:sv.desc});     });   });   var
-navalha=BUSINESSES.filter(function(b){return b.id==="navalha-de-ouro"})[0];   navalha.pros=[     {name:"Rafael
-Souza",spec:"Barbeiro Master",color:"#7c3aed",photo:"data:image/jpeg;base64,<B64>
----ENDCTX---
-mando o e-mail usado no pagamento.</p>'; } /* contas internas das lojas de demonstração (vitrine): sem senha e
-sem login */ var DEMO_OWNER_EMAIL="dono@agendafacil.demo"; var DEMO_ADMIN_EMAIL="admin@agendafacil.demo"; var
-FLAGSHIP_IDS=["bella-forma","navalha-de-ouro","amigo-fiel",   "bella-unha-esmalteria","olhar-perfeito-
-studio","forca-neon-academia"]; function passHash(s){var h=5381;for(var
-i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}return "h"+h.toString(36)} function authToday(){return
-iso(new Date())} function addDaysTo(s,n){var d=parseISO(s);d.setDate(d.getDate()+n);return iso(d)
----ENDCTX---
-list.push({id:"seed"+(++n),biz:biz,date:d,time:time,client:client,
-service:s.name,price:s.price,dur:s.dur,pro:b.pros[proIdx].name,
-status:status,pet:pet||null,code:"AF-"+(1000+n*137),payment:status==="Finalizado"?"Pix":null});   }
-add("navalha-de-ouro","09:00","Marcos Silva",0,0,"Confirmado");   add("navalha-de-ouro","10:00","Pedro
-Henrique",2,1,"Confirmado");   add("navalha-de-ouro","11:30","João Victor",1,1,"Pendente");   add("navalha-de-
-ouro","14:00","André Luiz",0,2,"Confirmado");   add("navalha-de-ouro","15:30","Felipe
-Costa",3,0,"Confirmado");   add("navalha-de-ouro","09:30
----ENDCTX---
-       service:s.name,price:s.price,dur:s.dur,pro:b.pros[proIdx].name,
-status:status,pet:pet||null,code:"AF-"+(1000+n*137),payment:status==="Finalizado"?"Pix":null});   }
-add("navalha-de-ouro","09:00","Marcos Silva",0,0,"Confirmado");   add("navalha-de-ouro","10:00","Pedro
-Henrique",2,1,"Confirmado");   add("navalha-de-ouro","11:30","João Victor",1,1,"Pendente");   add("navalha-de-
-ouro","14:00","André Luiz",0,2,"Confirmado");   add("navalha-de-ouro","15:30","Felipe
-Costa",3,0,"Confirmado");   add("navalha-de-ouro","09:30","Bruno Ferreira",1,2,"Em atendimento");
-add("navalha-de-ouro",
----ENDCTX---
-e,       status:status,pet:pet||null,code:"AF-"+(1000+n*137),payment:status==="Finalizado"?"Pix":null});   }
-add("navalha-de-ouro","09:00","Marcos Silva",0,0,"Confirmado");   add("navalha-de-ouro","10:00","Pedro
-Henrique",2,1,"Confirmado");   add("navalha-de-ouro","11:30","João Victor",1,1,"Pendente");   add("navalha-de-
-ouro","14:00","André Luiz",0,2,"Confirmado");   add("navalha-de-ouro","15:30","Felipe
-Costa",3,0,"Confirmado");   add("navalha-de-ouro","09:30","Bruno Ferreira",1,2,"Em atendimento");
-add("navalha-de-ouro","11:00","Gabriel Santos",0,0,"Cliente chegou");   add("navalha-de-ou
----ENDCTX---
-yment:status==="Finalizado"?"Pix":null});   }   add("navalha-de-ouro","09:00","Marcos
-Silva",0,0,"Confirmado");   add("navalha-de-ouro","10:00","Pedro Henrique",2,1,"Confirmado");   add("navalha-
-de-ouro","11:30","João Victor",1,1,"Pendente");   add("navalha-de-ouro","14:00","André
-Luiz",0,2,"Confirmado");   add("navalha-de-ouro","15:30","Felipe Costa",3,0,"Confirmado");   add("navalha-de-
-ouro","09:30","Bruno Ferreira",1,2,"Em atendimento");   add("navalha-de-ouro","11:00","Gabriel
-Santos",0,0,"Cliente chegou");   add("navalha-de-ouro","14:00","Lucas Martins",5,1,"Confirmado");
-add("navalha-d
----ENDCTX---
-
-=== function signupCategories 0
-
-=== Personal trainer 3
-1h"},       {name:"Aula de spinning",price:25,dur:45,durLabel:"45 min"},       {name:"Treinamento
-funcional",price:25,dur:50,durLabel:"50 min"},       {name:"Pilates",price:35,dur:50,durLabel:"50 min"},
-{name:"Cross training",price:30,dur:60,durLabel:"1h"},       {name:"Yoga e
-mobilidade",price:25,dur:50,durLabel:"50 min"}],     specs:["Musculação e avaliação física","Spinning e
-funcional","Personal trainer","Pilates e mobilidade","Cross training"],
-colors:["#7c3aed","#16a34a","#db2777","#2563eb","#ea580c"]},
-clinica:{label:"Clínica",plural:"Clínicas",accent:"#0e7490", imgs:["data:image/svg+xml;utf8,<svg
-xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1'
-y2='1'><stop offset='0' stop-color='%230e7490'/><stop offset='1' stop-
-color='%2322d3ee'/></linearGradient></defs><rect width='1200' height='800' fill='url(%23g)'/><text x='600'
-y='470' font-size='240' text-anchor='middle'>🏥</text></svg>","data:image/svg+xml;utf8,<svg
-xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><rect width='1200' height='800'
-fill='%23ecfeff'/><text x='600' y='470' font-size='240' text-anchor='middle'>🩺</text></svg>"], alt:"Clínica
-com agenda de consultas e atendimentos", services:[ {name:"Consulta inicial",price:150,dur:40,durLabel:"40
-min"}, {name:"Retorno",price:90,dur:30,durLabel:"30 min"}, {name:"Avaliação",price:120,dur:45,durLabel:"45
-min"}, {name:"Exame / procedimento agendado",price:180,dur:60,durLabel:"1h"}, {name:"Sessão de
-acompanhamento",price:110,dur:50,durLabel:"50 min"}], specs:["Clínica geral","Odontologia
----ENDCTX---
-||"Modalidade";       if(!sv.desc)sv.desc=baseDesc[sv.name]||"Modalidade com acompanhamento de professor.";
-});   });   var neon=BUSINESSES.filter(function(b){return b.id==="forca-neon-academia"})[0];   neon.pros=[
-{name:"Carlos Silva",spec:"Musculação e avaliação física",color:"#7c3aed"},     {name:"Ana
-Beatriz",spec:"Spinning e funcional",color:"#16a34a"},     {name:"Rafael Costa",spec:"Personal
-trainer",color:"#db2777"},     {name:"Juliana Prado",spec:"Pilates e mobilidade",color:"#2563eb"}]; })();
-function bizById(id){return BUSINESSES.filter(function(b){return b.id===id})[0]}  /* ================= estado
-================= */ var state = {   biz:null, step:0,   sel:{service:null, pro:null, date:null, time:null,
-porte:null, atendimento:null},   ownerBiz:"bella-forma", ownerDate:null, listCat:"todos", listQuery:"",
-preview:false, mode:"owner", clientScreen:"cats",   tenantSlug:"", tenantBizId:null, tenantStatus:"",
-signup:{step:0,cat:null,data:{},services:null},   bookings:[], freed:{}, lastBooking:null, notifications:[] };
-var STEP_LABELS = ["Serviço","Profissional","Dia","Horário","Seus dados"];  /* ================= utilidades
-================= */ function $(id){return document.getElementById(id)} function money(v){return "R$
-"+v.toLocaleString("pt-BR",{minimumFractionDigits:(v%1?2:0),maximumFractionDigits:2})} function pad(n){return
-(n<10?"0":"")+n} function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())} function
-parseISO(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])} var
-DOW=["dom","seg","ter","qua","qui","sex","sáb
----ENDCTX---
-o"],     ["manicure","Manicure"],["pedicure","Pedicure"],["gel","Unhas em gel"],["alongamento","Alongamento"],
-["sobrancelha","Sobrancelhas"],["henna","Sobrancelhas"],["brow","Sobrancelhas"],
-["cilios","Cílios"],["volume","Cílios"],["lash","Cílios"],["micropigment","Micropigmentação"],
-["retoque","Micropigmentação"],["banho","Banho"],["tosa","Tosa"],["unhas","Unhas"],     ["personal","Personal
-trainer"],["avaliac","Avaliação física"],["pilates","Pilates"],
-["spinning","Aulas"],["funcional","Aulas"],["cross","Aulas"],["yoga","Aulas"],["aula","Aulas"]];   for(var
-i=0;i<map.length;i++)if(n.indexOf(map[i][0])>-1)return map[i][1];   return "Serviços"; } function
-cmUnitName(b,d){   if(d.units&&d.units.length)return (d.units[d.unitIdx||0]||d.units[0]).name;   return
-b.name+" · "+b.bairro; } function cmEnsure(b,d){
-if(!d.cm)d.cm={rules:[],records:[],payments:[],audit:[],seq:0,
-defaultType:"percent",defaultValue:CM_DEFAULT_PCT[b.category]||40,
-splitEnabled:b.category==="petshop",migrated:false};   var cm=d.cm;
-if(!cm.rules)cm.rules=[];if(!cm.records)cm.records=[];
-if(!cm.payments)cm.payments=[];if(!cm.audit)cm.audit=[];   if(cm.seq===undefined)cm.seq=0;
-(b.pros||[]).forEach(function(p){     if(p.commission===undefined||p.commission===null)
-p.commission=CM_DEFAULT_PCT[b.category]||40;   });   return cm; } function cmAudit(cm,type,msg,recordId,pro){
-cm.audit.unshift({id:"au"+(++cm.seq)+"-"+Date.now(),at:cmNowLabel(),type:type,
-msg:msg,recordId:recordId||null,pro:pro||null});   if(cm.audit.length>400)cm.audit.length=400; } function
-cmRuleFor(
----ENDCTX---
-
-=== Estética 12
-span class="lp-site-links" aria-
-hidden="true"><span>Serviços</span><span>Profissionais</span><span>Contato</span></span>
-<button class="lp-site-cta" type="button" data-action="open-demo-example" data-arg="bella-forma">Agendar
-agora</button>               </div>               <div class="lp-site-body">                 <div class="lp-
-site-copy">                   <small>Beleza &amp; Estética</small>                   <h3>Beleza e autoestima
-em um só lugar!</h3>                   <p>Agende seu horário de forma rápida e fácil, direto no site do
-salão.</p>                   <button class="lp-site-btn" type="button" data-action="open-demo-example" data-
-arg="bella-forma">Agendar agora →</button>                   <br><span class="lp-demo-tag">Site de
-demonstração</span>                 </div>                 <img class="lp-site-photo"
-src="data:image/jpeg;base64,<B64>
----ENDCTX---
-oa",rating:"4,9",reviews:268,dist:"2,3 km",factor:0.95,img:1,pros:["Luciana","Patrícia","Renata"]},
-{id:"studio-fio-a-fio",cat:"olhar",name:"Studio Fio a Fio",bairro:"Bancários",address:"Rua Bancário Sérgio
-Guerra, 415 · Bancários, João Pessoa",rating:"4,8",reviews:194,dist:"4,2
-km",factor:0.85,img:2,pros:["Aline","Bruna","Carla"]},   {id:"olhar-de-ouro-estetica",cat:"olhar",name:"Olhar
-de Ouro Estética Facial",bairro:"Cabo Branco",address:"Av. Cabo Branco, 1240 · Cabo Branco, João
-Pessoa",rating:"4,9",reviews:321,dist:"2,8 km",factor:1.1,img:3,pros:["Daniela","Elisa","Fabiana"]},
-{id:"forca-neon-academia",cat:"academia",name:"Academia Força Neon",bairro:"Tambaú",address:"Av. Epitácio
-Pessoa, 3200 · Tambaú, João Pessoa",rating:"5,0",reviews:618,dist:"1,9 km",factor:1,img:0,pros:["Carlos
-Silva","Ana Beatriz","Rafael Costa"]},   {id:"studio-corpo-livre",cat:"academia",name:"Studio Corpo
-Livre",bairro:"Manaíra",address:"Av. Edson Ramalho, 1100 · Manaíra, João
-Pessoa",rating:"4,9",reviews:402,dist:"2,6 km",factor:0.95,img:1,pros:["Juliana Prado","Marcos
-Vieira","Fernanda Melo"]},   {id:"power-fit-academia",cat:"academia",name:"Academia Power
-Fit",bairro:"Bancários",address:"Rua Bancário Sérgio Guerra, 520 · Bancários, João
-Pessoa",rating:"4,8",reviews:287,dist:"4,4 km",factor:0.85,img:2,pros:["Diego Santos","Camila Rocha","Thiago
-Almeida"]},   {id:"cross-praia-fitness",cat:"academia",name:"Cross Praia Fitness",bairro:"Cabo
-Branco",address:"Av. Cabo Branco, 2100 · Cabo Branco, João Pessoa",rating:"4,9",reviews:354,dist:"3,1
-km",factor:1.1,img:3,pros:["Bruno Ferreira","Lariss
----ENDCTX---
-rice:220,dur:150,durLabel:"2h30",cat:"Coloração",desc:"Cor completa com tratamento pós-química."},
-{name:"Escova + Hidratação",price:140,dur:90,durLabel:"1h30",cat:"Cabelo",desc:"Hidratação profunda e escova
-modelada."},     {name:"Mechas",price:260,dur:150,durLabel:"2h30",cat:"Coloração",desc:"Mechas iluminadas com
-matização."},     {name:"Limpeza de Pele",price:120,dur:60,durLabel:"1h",cat:"Estética",desc:"Limpeza profunda
-com peeling suave."},     {name:"Manicure",price:45,dur:45,durLabel:"45 min",cat:"Manicure",desc:"Cutilagem,
-esmaltação e hidratação."},     {name:"Pedicure",price:50,dur:45,durLabel:"45
-min",cat:"Pedicure",desc:"Cutilagem, esfoliação e esmaltação dos pés."},     {name:"Extensão de cílios fio a
-fio",price:180,dur:120,durLabel:"2h",cat:"Cílios",desc:"Alongamento fio a fio com efeito natural."},
-{name:"Design de Sobrancelhas",price:45,dur:30,durLabel:"30 min",cat:"Estética",desc:"Design personalizado
-para o seu rosto."},     {name:"Corte e Escova",price:180,dur:90,durLabel:"1h30",cat:"Cabelo",desc:"Corte +
-escova modelada."},     {name:"Corte Masculino",price:55,dur:45,durLabel:"45 min",cat:"Barbearia",desc:"Corte
-masculino com acabamento na navalha."}]; })(); /* Barbearias: equipe e servicos completos do modulo (padrao da
-categoria) */ (function(){   var extra=[     {name:"Corte masculino",price:40,dur:35,durLabel:"35
-min",cat:"Corte",desc:"Corte clássico na tesoura e máquina."},     {name:"Corte
-infantil",price:35,dur:30,durLabel:"30 min",cat:"Corte",desc:"Corte para crianças, com paciência e capa
-divertida."},     {name:"Lavagem",price:20,dur:1
----ENDCTX---
- min",cat:"Manicure",desc:"Cutilagem, esmaltação e hidratação."},
-{name:"Pedicure",price:50,dur:45,durLabel:"45 min",cat:"Pedicure",desc:"Cutilagem, esfoliação e esmaltação dos
-pés."},     {name:"Extensão de cílios fio a
-fio",price:180,dur:120,durLabel:"2h",cat:"Cílios",desc:"Alongamento fio a fio com efeito natural."},
-{name:"Design de Sobrancelhas",price:45,dur:30,durLabel:"30 min",cat:"Estética",desc:"Design personalizado
-para o seu rosto."},     {name:"Corte e Escova",price:180,dur:90,durLabel:"1h30",cat:"Cabelo",desc:"Corte +
-escova modelada."},     {name:"Corte Masculino",price:55,dur:45,durLabel:"45 min",cat:"Barbearia",desc:"Corte
-masculino com acabamento na navalha."}]; })(); /* Barbearias: equipe e servicos completos do modulo (padrao da
-categoria) */ (function(){   var extra=[     {name:"Corte masculino",price:40,dur:35,durLabel:"35
-min",cat:"Corte",desc:"Corte clássico na tesoura e máquina."},     {name:"Corte
-infantil",price:35,dur:30,durLabel:"30 min",cat:"Corte",desc:"Corte para crianças, com paciência e capa
-divertida."},     {name:"Lavagem",price:20,dur:15,durLabel:"15 min",cat:"Cuidado",desc:"Lavagem com shampoo
-mentolado e massagem."},     {name:"Hidratação capilar",price:50,dur:40,durLabel:"40
-min",cat:"Tratamento",desc:"Hidratação profunda para cabelo ressecado."},
-{name:"Platinado",price:140,dur:120,durLabel:"2h",cat:"Química",desc:"Descoloração global com matização."},
-{name:"Tratamento capilar",price:70,dur:50,durLabel:"50 min",cat:"Tratamento",desc:"Reconstrução e controle de
-queda."},     {name:"Corte + Sobrancelha",price:55,dur:50,
----ENDCTX---
-
-=== Studio 15
-24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-
-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5
-12z"/><circle cx="12" cy="12" r="3.2"/><path d="M6 7.5L4.8 5.8M12 5.5V3.6M18 7.5l1.2-1.7"/></svg>Sobrancelhas,
-Cílios e Micropigmentação</div>               <p class="lp-model-store"><b>Studio Olhar Perfeito</b> — exemplo
-de estética facial, design e cílios.</p>               <div class="lp-model-roles"><span>Sou
-Cliente</span><span>Sou Dono</span></div>               <div class="lp-model-actions"><button class="lp-model-
-signup" type="button" data-action="open-signup" data-arg="olhar">Cadastrar meu studio →</button><button
-class="lp-model-open" type="button" data-action="open-demo-example" data-arg="olhar-perfeito-studio">Abrir
-site de exemplo →</button></div>             </div>           </article>           <article class="lp-model"
-style="--lp-cat:#e11d63" data-action="open-demo-example" data-arg="bella-unha-esmalteria">             <div
-class="lp-browser" aria-hidden="true"><i></i><i></i><i></i><span>…/bella-unha-esmalteria</span></div>
-<div class="lp-model-photo"><img src="data:image/jpeg;base64,<B64>
----ENDCTX---
-ua das Trincheiras, 98 · Centro, João Pessoa",rating:"4,9",reviews:264,dist:"3,0
-km",factor:1.1,img:3,pros:["Gustavo","Henrique","Igor"]},   {id:"bella-forma",cat:"salao",name:"Salão Bella
-Forma",bairro:"Centro",address:"Rua das Trincheiras, 567 · Centro, João
-Pessoa",rating:"4,9",reviews:428,dist:"3,2 km",factor:1,img:0,pros:["Juliana","Camila","Fernanda"]},
-{id:"studio-lume",cat:"salao",name:"Studio Lume Beleza",bairro:"Manaíra",address:"Av. João Maurício, 780 ·
-Manaíra, João Pessoa",rating:"5,0",reviews:231,dist:"2,1
-km",factor:1.15,img:1,pros:["Patrícia","Renata","Simone"]},   {id:"espaco-vaidosa",cat:"salao",name:"Espaço
-Vaidosa",bairro:"Mangabeira",address:"Av. Josefa Taveira, 1120 · Mangabeira, João
-Pessoa",rating:"4,8",reviews:176,dist:"6,3 km",factor:0.85,img:2,pros:["Aline","Bruna","Carla"]},
-{id:"atelie-da-beleza",cat:"salao",name:"Ateliê da Beleza",bairro:"Tambaú",address:"Rua Norberto de Castro
-Nogueira, 340 · Tambaú, João Pessoa",rating:"4,9",reviews:302,dist:"1,5
-km",factor:1.05,img:3,pros:["Daniela","Elisa","Fabiana"]},   {id:"amigo-fiel",cat:"petshop",name:"Pet Shop
-Amigo Fiel",bairro:"Miramar",address:"Av. Rui Carneiro, 890 · Miramar, João
-Pessoa",rating:"5,0",reviews:196,dist:"1,8 km",factor:1,img:0,pros:["Ana Paula","Carlos","Beatriz"]},
-{id:"bicho-solto",cat:"petshop",name:"Pet Shop Bicho Solto",bairro:"Bessa",address:"Av. Argemiro de
-Figueiredo, 620 · Bessa, João Pessoa",rating:"4,8",reviews:158,dist:"5,0
-km",factor:0.9,img:1,pros:["Marcos","Paula","Rafaela"]},   {id:"patinhas",cat:"petshop",name:"Patinhas Banho &
-Tosa",bairro:"Valentina",address
----ENDCTX---
-:"4,9",reviews:214,dist:"2,2 km",factor:0.95,img:1,pros:["Luciana","Patrícia","Renata"]},   {id:"cor-e-brilho-
-esmalteria",cat:"unhas",name:"Esmalteria Cor & Brilho",bairro:"Bancários",address:"Rua Bancário Sérgio Guerra,
-340 · Bancários, João Pessoa",rating:"4,8",reviews:167,dist:"4,0
-km",factor:0.85,img:2,pros:["Aline","Bruna","Carla"]},   {id:"unhas-e-arte-studio",cat:"unhas",name:"Unhas &
-Arte Studio",bairro:"Cabo Branco",address:"Av. Cabo Branco, 980 · Cabo Branco, João
-Pessoa",rating:"4,9",reviews:289,dist:"2,7 km",factor:1.1,img:3,pros:["Daniela","Elisa","Fabiana"]},
-{id:"olhar-perfeito-studio",cat:"olhar",name:"Studio Olhar Perfeito",bairro:"Tambaú",address:"Av. Epitácio
-Pessoa, 2450 · Tambaú, João Pessoa",rating:"5,0",reviews:412,dist:"1,6
-km",factor:1,img:0,pros:["Marina","Camila","Fernanda"]},   {id:"lash-e-brow-studio",cat:"olhar",name:"Lash &
-Brow Studio",bairro:"Manaíra",address:"Av. Edson Ramalho, 880 · Manaíra, João
-Pessoa",rating:"4,9",reviews:268,dist:"2,3 km",factor:0.95,img:1,pros:["Luciana","Patrícia","Renata"]},
-{id:"studio-fio-a-fio",cat:"olhar",name:"Studio Fio a Fio",bairro:"Bancários",address:"Rua Bancário Sérgio
-Guerra, 415 · Bancários, João Pessoa",rating:"4,8",reviews:194,dist:"4,2
-km",factor:0.85,img:2,pros:["Aline","Bruna","Carla"]},   {id:"olhar-de-ouro-estetica",cat:"olhar",name:"Olhar
-de Ouro Estética Facial",bairro:"Cabo Branco",address:"Av. Cabo Branco, 1240 · Cabo Branco, João
-Pessoa",rating:"4,9",reviews:321,dist:"2,8 km",factor:1.1,img:3,pros:["Daniela","Elisa","Fabiana"]},
-{id:"forca-neon-academia",cat:"academia",name:"Academia F
----ENDCTX---
-ancários, João Pessoa",rating:"4,8",reviews:167,dist:"4,0
-km",factor:0.85,img:2,pros:["Aline","Bruna","Carla"]},   {id:"unhas-e-arte-studio",cat:"unhas",name:"Unhas &
-Arte Studio",bairro:"Cabo Branco",address:"Av. Cabo Branco, 980 · Cabo Branco, João
-Pessoa",rating:"4,9",reviews:289,dist:"2,7 km",factor:1.1,img:3,pros:["Daniela","Elisa","Fabiana"]},
-{id:"olhar-perfeito-studio",cat:"olhar",name:"Studio Olhar Perfeito",bairro:"Tambaú",address:"Av. Epitácio
-Pessoa, 2450 · Tambaú, João Pessoa",rating:"5,0",reviews:412,dist:"1,6
-km",factor:1,img:0,pros:["Marina","Camila","Fernanda"]},   {id:"lash-e-brow-studio",cat:"olhar",name:"Lash &
-Brow Studio",bairro:"Manaíra",address:"Av. Edson Ramalho, 880 · Manaíra, João
-Pessoa",rating:"4,9",reviews:268,dist:"2,3 km",factor:0.95,img:1,pros:["Luciana","Patrícia","Renata"]},
-{id:"studio-fio-a-fio",cat:"olhar",name:"Studio Fio a Fio",bairro:"Bancários",address:"Rua Bancário Sérgio
-Guerra, 415 · Bancários, João Pessoa",rating:"4,8",reviews:194,dist:"4,2
-km",factor:0.85,img:2,pros:["Aline","Bruna","Carla"]},   {id:"olhar-de-ouro-estetica",cat:"olhar",name:"Olhar
-de Ouro Estética Facial",bairro:"Cabo Branco",address:"Av. Cabo Branco, 1240 · Cabo Branco, João
-Pessoa",rating:"4,9",reviews:321,dist:"2,8 km",factor:1.1,img:3,pros:["Daniela","Elisa","Fabiana"]},
-{id:"forca-neon-academia",cat:"academia",name:"Academia Força Neon",bairro:"Tambaú",address:"Av. Epitácio
-Pessoa, 3200 · Tambaú, João Pessoa",rating:"5,0",reviews:618,dist:"1,9 km",factor:1,img:0,pros:["Carlos
-Silva","Ana Beatriz","Rafael Costa"]},   {id:"studio-corpo-livre",cat:"acad
+profissional, naquela loja.     MODELO: nenhum cadastro duplicado.
 ---ENDCTX---
