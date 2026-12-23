@@ -1,0 +1,34 @@
+name: zuno-verify-live
+on:
+  push:
+    paths: ['.github/workflows/zuno-verify.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify live site
+        run: |
+          curl -fsSL "https://raphaelricky4.github.io/agendafacil/?v=verify-owner-1" -o live.html
+          python3 - <<'PY'
+          import re
+          s=open('live.html',encoding='utf-8').read()
+          print('live len',len(s))
+          for k in ['open-owner-login','function openOwnerLogin','zuno-owner-signup-mint','Já tem conta? Entrar com e-mail e senha','Sou Funcionário','Criar minha conta e continuar','Criar senha','Confirmar senha','59,90','employee-login','tenant-employee']:
+              print(k,s.count(k))
+          m=re.search(r'<button[^>]*data-action="([^"]+)"[^>]*>\s*Já tem conta',s)
+          print('ja-tem-conta action',m.group(1) if m else None)
+          assert m and m.group(1)=='open-owner-login'
+          assert 'zuno-owner-signup-mint' in s
+          assert 'Sou Funcionário' in s
+          print('LIVE VERIFY OK')
+          PY
+      - name: Remove verify workflow
+        run: |
+          git config user.name "raphaelricky4"
+          git config user.email "raphaelricky4@users.noreply.github.com"
+          git rm -q .github/workflows/zuno-verify.yml
+          git commit -m "Remove verificação temporária"
+          git push origin HEAD:main
