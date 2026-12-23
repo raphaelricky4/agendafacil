@@ -13,28 +13,37 @@ jobs:
       - name: Inspect
         run: |
           python3 - <<'PY'
-          import re
+          import re,textwrap
           s=open('index.html',encoding='utf-8',errors='ignore').read()
           out=[]
-          out.append('SIZE %d LINES %d'%(len(s),s.count(chr(10))))
           def clean(x):
               x=re.sub(r'[A-Za-z0-9+/=]{80,}','<B64>',x)
               x=re.sub(r'(apiKey|password|senha|anonKey)(["\']?\s*[:=]\s*["\'])[^"\']+','\\1\\2<REDACTED>',x,flags=re.I)
               return x
-          out.append('FUNCS '+str(sorted(set(re.findall(r'function\s+(\w*(?:[Dd]emo|[Ee]xemplo)\w*)',s)))))
-          out.append('DATAARG '+str(sorted(set(re.findall(r'data-arg="([^"]*(?:demo|exemplo)[^"]*)"',s)))))
-          kws=['open-demo-example','CAT_ORDER','URLSearchParams','supabase','firebase','firestore','clinica','oficina','personal','estetica','trial','59.9','seedDemo','demoStore','lojaDemo','isDemo','ehDemo','DEMO_','exemplos']
-          for kw in kws:
-              ms=list(re.finditer(re.escape(kw),s,re.I))
+          def ctx(kw,before=200,after=3000,n=2):
+              ms=list(re.finditer(re.escape(kw),s))
               out.append('\n=== %s %d'%(kw,len(ms)))
-              for m in ms[:3]:
-                  out.append(clean(s[max(0,m.start()-400):m.start()+2500]))
+              for m in ms[:n]:
+                  out.append(textwrap.fill(clean(s[max(0,m.start()-before):m.start()+after]),110))
                   out.append('---ENDCTX---')
+          out.append('BUSINESSES')
+          for m in re.finditer(r'\{id:"([^"]+)",cat:"([^"]+)",name:"([^"]+)"',s):
+              out.append('%s | %s | %s'%m.groups())
+          ctx('var CATEGORIES',0,4500,1)
+          ctx('function openDemoExample',0,3500,1)
+          ctx('function restoreDemo',0,2500,1)
+          ctx('function demoExampleCard',0,2500,1)
+          ctx("get('loja')",600,2500,3)
+          ctx('navalha-de-ouro',250,350,10)
+          ctx('function signupCategories',0,3000,1)
+          ctx('Personal trainer',400,1200,4)
+          ctx('Estética',400,1200,4)
+          ctx('Studio',400,1200,4)
           open('inspect.txt','w',encoding='utf-8').write('\n'.join(out))
           print('wrote')
           PY
           git config user.name github-actions
           git config user.email actions@github.com
           git add inspect.txt
-          git commit -m 'temp inspect output' || echo sem-mudanca
+          git commit -m 'temp inspect output 2' || echo sem-mudanca
           git push
