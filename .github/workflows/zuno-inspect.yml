@@ -8,19 +8,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect login views
+      - name: Inspect ranges
         run: |
           python3 - <<'PY'
           L=open('index.html',encoding='utf-8',errors='ignore').read().splitlines()
           def show(a,b,label):
               print('===RANGE',label,a,b)
               for n in range(a,b+1):
-                  print(n,L[n-1][:520])
+                  if len(L[n-1])<1200:
+                      print(n,L[n-1][:340])
           show(4365,4382,'owner-start')
-          show(4418,4505,'login-and-employee')
-          for pat in ['openLogin','employee-login','Sou Funcionário','.login-card','.btn-violet','--violet',':root','showView("login")',"showView('login')"]:
-              hits=[n for n,l in enumerate(L,1) if pat.lower() in l.lower() and len(l)<1500]
-              print('===PAT',pat,'count',len(hits),hits[:30])
-              for n in hits[:12]:
-                  print(n,L[n-1].strip()[:460])
+          show(2090,2215,'login-css')
+          show(7040,7160,'emp-inject')
+          show(8100,8155,'emp-route')
+          show(9620,9765,'openlogin')
           PY
