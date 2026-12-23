@@ -1,0 +1,66 @@
+name: temp-apply-demo
+on:
+  push:
+    paths: ['.github/workflows/temp-apply-demo.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply demo stores
+        run: |
+          python3 - <<'PY'
+          import re,subprocess,sys
+          s=open('index.html',encoding='utf-8').read()
+          orig=s
+          defs=[
+           ('salao-de-beleza-exemplo','salao','Salão de Beleza Exemplo Zuno',1,['Carla Exemplo','Fernanda Exemplo','Juliana Exemplo']),
+           ('estetica-exemplo','olhar','Estética Exemplo Zuno',1,['Mariana Exemplo','Beatriz Exemplo','Camila Exemplo']),
+           ('clinica-exemplo','clinica','Clínica Exemplo Zuno',0,['Ana Exemplo','Bruno Exemplo','Carla Exemplo']),
+           ('pet-shop-exemplo','petshop','Pet Shop Exemplo Zuno',1,['Lucas Exemplo','Paula Exemplo','Rafael Exemplo']),
+           ('oficina-exemplo','oficina','Oficina Exemplo Zuno',0,['Carlos Exemplo','Marcos Exemplo','Diego Exemplo']),
+           ('personal-trainer-exemplo','academia','Personal Trainer Exemplo Zuno',1,['Thiago Exemplo','Larissa Exemplo','Felipe Exemplo']),
+           ('studio-exemplo','olhar','Studio Exemplo Zuno',2,['Aline Exemplo','Renata Exemplo','Vanessa Exemplo'])]
+          for d in defs:
+              assert d[0] not in s, 'ja existe '+d[0]
+          entries=','.join('{id:"%s",cat:"%s",name:"%s",img:%d,rating:"5,0",reviews:0,dist:"1,0 km",bairro:"Centro",address:"Endereço de demonstração · João Pessoa",factor:1,pros:[%s]}'%(d[0],d[1],d[2],d[3],','.join('"%s"'%p for p in d[4])) for d in defs)
+          i=s.find('var BUSINESS_DEFS=[')
+          j=s.find('function makeBusiness',i)
+          assert i>0 and j>i
+          seg=s[i:j]
+          k=seg.rfind('];')
+          assert k>0
+          head=seg[:k].rstrip()
+          sep='' if head.endswith(',') else ','
+          seg=head+sep+entries+'];'+seg[k+2:]
+          s=s[:i]+seg+s[j:]
+          anchor='"forca-neon-academia"];'
+          assert s.count(anchor)==1, s.count(anchor)
+          s=s.replace(anchor,'"forca-neon-academia",'+','.join('"%s"'%d[0] for d in defs)+'];')
+          for a,b in [('6 sites de exemplo','13 sites de exemplo'),('Seis sites de exemplo','Treze sites de exemplo')]:
+              if a in s:
+                  print('count text',a,s.count(a)); s=s.replace(a,b)
+          for d in defs:
+              assert s.count(d[0])==2, (d[0],s.count(d[0]))
+          assert 'navalha-de-ouro' in s and '59,90' in s
+          scripts=re.findall(r'<script[^>]*>(.*?)</script>',s,re.S)
+          print('scripts',len(scripts),[len(x) for x in scripts])
+          for n,sc in enumerate(scripts):
+              if len(sc)<50: continue
+              open('/tmp/sc.js','w',encoding='utf-8').write(sc)
+              r=subprocess.run(['node','--check','/tmp/sc.js'],capture_output=True,text=True)
+              print('node check',n,r.returncode,r.stderr[:500])
+              assert r.returncode==0
+          assert len(s)>len(orig)
+          open('index.html','w',encoding='utf-8').write(s)
+          print('OK delta',len(s)-len(orig))
+          PY
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git rm -q --ignore-unmatch inspect.txt .github/workflows/temp-inspect-demo.yml .github/workflows/temp-apply-demo.yml
+          git add index.html
+          git commit -m 'Adiciona lojas de exemplo por categoria (salao, estetica, clinica, pet shop, oficina, personal trainer e studio)'
+          git push
