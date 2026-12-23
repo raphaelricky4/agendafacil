@@ -4971,9 +4971,42 @@ var CATEGORIES = {
       {name:"Cross training",price:30,dur:60,durLabel:"1h"},
       {name:"Yoga e mobilidade",price:25,dur:50,durLabel:"50 min"}],
     specs:["Musculação e avaliação física","Spinning e funcional","Personal trainer","Pilates e mobilidade","Cross training"],
-    colors:["#7c3aed","#16a34a","#db2777","#2563eb","#ea580c"]}
+    colors:["#7c3aed","#16a34a","#db2777","#2563eb","#ea580c"]},
+clinica:{label:"Clínica",plural:"Clínicas",accent:"#0e7490",
+imgs:["data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%230e7490'/><stop offset='1' stop-color='%2322d3ee'/></linearGradient></defs><rect width='1200' height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-anchor='middle'>🏥</text></svg>","data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><rect width='1200' height='800' fill='%23ecfeff'/><text x='600' y='470' font-size='240' text-anchor='middle'>🩺</text></svg>"],
+alt:"Clínica com agenda de consultas e atendimentos",
+services:[
+{name:"Consulta inicial",price:150,dur:40,durLabel:"40 min"},
+{name:"Retorno",price:90,dur:30,durLabel:"30 min"},
+{name:"Avaliação",price:120,dur:45,durLabel:"45 min"},
+{name:"Exame / procedimento agendado",price:180,dur:60,durLabel:"1h"},
+{name:"Sessão de acompanhamento",price:110,dur:50,durLabel:"50 min"}],
+specs:["Clínica geral","Odontologia","Fisioterapia","Psicologia","Nutrição"],
+colors:["#0e7490","#0891b2","#0d9488","#2563eb","#65a30d"]},
+oficina:{label:"Oficina",plural:"Oficinas",accent:"#b45309",
+imgs:["data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2378350f'/><stop offset='1' stop-color='%23f59e0b'/></linearGradient></defs><rect width='1200' height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-anchor='middle'>🔧</text></svg>","data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><rect width='1200' height='800' fill='%23fffbeb'/><text x='600' y='470' font-size='240' text-anchor='middle'>🚗</text></svg>"],
+alt:"Oficina mecânica com agenda de revisões e serviços",
+services:[
+{name:"Revisão programada",price:199,dur:90,durLabel:"1h30"},
+{name:"Troca de óleo e filtros",price:149,dur:60,durLabel:"1h"},
+{name:"Diagnóstico / avaliação",price:89,dur:45,durLabel:"45 min"},
+{name:"Freios (avaliação e troca)",price:249,dur:120,durLabel:"2h"},
+{name:"Alinhamento e balanceamento",price:129,dur:60,durLabel:"1h"},
+{name:"Ar-condicionado (higienização)",price:159,dur:60,durLabel:"1h"}],
+specs:["Mecânica geral","Freios e suspensão","Elétrica e diagnóstico","Troca de óleo","Alinhamento e balanceamento"],
+colors:["#b45309","#ea580c","#dc2626","#334155","#0f766e"]},
+outro:{label:"Outro",plural:"Outros negócios",accent:"#6d28d9",
+imgs:["data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236d28d9'/><stop offset='1' stop-color='%23ec4899'/></linearGradient></defs><rect width='1200' height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-anchor='middle'>✨</text></svg>","data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><rect width='1200' height='800' fill='%23faf5ff'/><text x='600' y='470' font-size='240' text-anchor='middle'>📅</text></svg>"],
+alt:"Negócio com agenda de atendimentos e serviços",
+services:[
+{name:"Atendimento / consulta",price:80,dur:45,durLabel:"45 min"},
+{name:"Serviço padrão",price:100,dur:60,durLabel:"1h"},
+{name:"Avaliação inicial",price:50,dur:30,durLabel:"30 min"},
+{name:"Sessão / aula",price:70,dur:50,durLabel:"50 min"}],
+specs:["Atendimento geral","Consultoria","Aulas e sessões","Serviços diversos"],
+colors:["#6d28d9","#db2777","#2563eb","#0d9488","#ea580c"]}
 };
-var CAT_ORDER=["barbearia","salao","petshop","unhas","olhar","academia"];
+var CAT_ORDER=["barbearia","salao","petshop","unhas","olhar","academia","clinica","oficina","outro"];
 /* Cada assinante tem seu cadastro; a página dele é gerada pelo padrão da categoria. */
 var BUSINESS_DEFS=[
   {id:"navalha-de-ouro",cat:"barbearia",name:"Barbearia Navalha de Ouro",bairro:"Tambaú",address:"Av. Epitácio Pessoa, 1234 · Tambaú, João Pessoa",rating:"4,9",reviews:312,dist:"1,2 km",factor:1,img:0,pros:["Rafael","Lucas","Thiago"]},
@@ -5366,7 +5399,10 @@ var TENANT_THEMES={
   academia:{accent:"#22c55e",dark:"#08170d",tag:"Academia & Fitness",
     phrase:"Treino, aulas e avaliação com reserva rápida pelo celular.",
     slogan:"Sua evolução começa aqui!",
-    benefits:["Aulas e treinos","Professores especializados","Reserva segura","Energia em cada treino"]}
+    benefits:["Aulas e treinos","Professores especializados","Reserva segura","Energia em cada treino"]},
+clinica:{accent:"#0e7490",dark:"#062a33",tag:"Clínica & Saúde",phrase:"Agende sua consulta ou atendimento com horário garantido, sem esperar resposta no WhatsApp.",slogan:"Cuidado e pontualidade em cada atendimento!",benefits:["Agendamento online 24h","Profissionais de saúde","Horário garantido","Atendimento humanizado"]},
+oficina:{accent:"#b45309",dark:"#2a1602",tag:"Oficina Mecânica",phrase:"Agende a revisão ou o serviço do seu carro com horário garantido, sem fila na oficina.",slogan:"Seu carro cuidado, com hora marcada!",benefits:["Agendamento online 24h","Mecânicos especializados","Horário garantido","Revisão e manutenção"]},
+outro:{accent:"#6d28d9",dark:"#1e1033",tag:"Agendamento Online",phrase:"Agende seu atendimento ou serviço com horário garantido, direto pelo celular.",slogan:"Seu horário reservado em poucos toques!",benefits:["Agendamento online 24h","Atendimento personalizado","Horário garantido","Reserva segura"]}
 };
 function tenantTheme(b){
   var base=TENANT_THEMES[b&&b.category]||TENANT_THEMES.salao;
@@ -9025,9 +9061,9 @@ var CLOUD={session:null,user:null,profile:null,ready:false,error:null,recovery:f
 var CLOUD_OCC={},CLOUD_OCC_STATE={},CLOUD_PUBLIC={loaded:false,error:null},
     CLOUD_BK_SNAP={},CLOUD_BK_SYNCING={},CLOUD_BK_FETCH_AT=0,CLOUD_BK_ERR_SHOWN=false;
 var CLOUD_CAT_TO_DB={salao:"salao",barbearia:"barbearia",petshop:"petshop",
-  unhas:"manicure_pedicure",olhar:"sobrancelhas_cilios_micropigmentacao",academia:"academia"};
+  unhas:"manicure_pedicure",olhar:"sobrancelhas_cilios_micropigmentacao",academia:"academia",clinica:"clinica",oficina:"oficina",outro:"outro"};
 var CLOUD_CAT_FROM_DB={salao:"salao",barbearia:"barbearia",petshop:"petshop",
-  manicure_pedicure:"unhas",sobrancelhas_cilios_micropigmentacao:"olhar",academia:"academia"};
+  manicure_pedicure:"unhas",sobrancelhas_cilios_micropigmentacao:"olhar",academia:"academia",clinica:"clinica",oficina:"oficina",outro:"outro"};
 function cloudMsg(id,text,kind){
   var el=$(id);if(!el)return;
   el.hidden=!text;el.textContent=text||"";
@@ -14211,7 +14247,10 @@ var SIGNUP_CAT_COPY={
     whatsLabel:"WhatsApp da academia",servicosTitle:"Serviços e preços da academia",
     proTitle:"Quem dá aula na sua academia?",proLabel:"Professor(a)",
     proHint:"O aluno escolhe o professor na hora de reservar a aula. Pode ser só você.",
-    proErr:"Informe pelo menos um professor.",onAccent:"#04150a"}
+    proErr:"Informe pelo menos um professor.",onAccent:"#04150a"},
+clinica:{label:"Clínica",aSua:"a sua clínica",daSua:"da sua clínica",title:"Cadastre sua clínica",cta:"Cadastrar minha clínica",planoTitle:"Plano da sua clínica",dadosTitle:"Dados da sua clínica",nomeLabel:"Nome da clínica",nomeEx:"Ex.: Clínica Vida Plena",whatsLabel:"WhatsApp da clínica",servicosTitle:"Consultas, atendimentos e preços da clínica",proTitle:"Quem atende na sua clínica?",proLabel:"Profissional de saúde",proHint:"O paciente escolhe o profissional na hora de agendar a consulta. Pode ser só você.",proErr:"Informe pelo menos um profissional.",onAccent:"#fff"},
+oficina:{label:"Oficina",aSua:"a sua oficina",daSua:"da sua oficina",title:"Cadastre sua oficina",cta:"Cadastrar minha oficina",planoTitle:"Plano da sua oficina",dadosTitle:"Dados da sua oficina",nomeLabel:"Nome da oficina",nomeEx:"Ex.: Oficina do Carlos",whatsLabel:"WhatsApp da oficina",servicosTitle:"Serviços e preços da oficina",proTitle:"Quem atende na sua oficina?",proLabel:"Mecânico(a)",proHint:"O cliente escolhe o mecânico na hora de agendar a revisão ou o serviço. Pode ser só você.",proErr:"Informe pelo menos um mecânico.",onAccent:"#fff"},
+outro:{label:"Outro",aSua:"o seu negócio",daSua:"do seu negócio",title:"Cadastre seu negócio",cta:"Cadastrar meu negócio",planoTitle:"Plano do seu negócio",dadosTitle:"Dados do seu negócio",nomeLabel:"Nome do negócio",nomeEx:"Ex.: Studio / Consultoria / Aulas da Ana",whatsLabel:"WhatsApp do negócio",servicosTitle:"Serviços e preços do negócio",proTitle:"Quem atende no seu negócio?",proLabel:"Profissional",proHint:"O cliente escolhe o profissional na hora de agendar. Pode ser só você.",proErr:"Informe pelo menos um profissional.",onAccent:"#fff"}
 };
 function validSignupCat(c){return !!(c&&CATEGORIES[c]&&SIGNUP_CAT_COPY[c])}
 function signupCopy(c){return SIGNUP_CAT_COPY[c]||SIGNUP_CAT_COPY.salao}
@@ -29408,13 +29447,16 @@ window.addEventListener("pageshow",function(e){
   function responder(msg){ try { var alvo = window.opener || (window.parent !== window ? window.parent : null); if (alvo && origem) alvo.postMessage(msg, origem); } catch(e){} }
   function mapearCategoria(v){
     var t = semAcento(v).replace(/[^a-z0-9]+/g, '');
-    var chaves = (typeof CLOUD_CAT_TO_DB !== 'undefined' && CLOUD_CAT_TO_DB) ? Object.keys(CLOUD_CAT_TO_DB) : ['salao','barbearia','petshop','unhas','olhar','academia'];
+    var chaves = (typeof CLOUD_CAT_TO_DB !== 'undefined' && CLOUD_CAT_TO_DB) ? Object.keys(CLOUD_CAT_TO_DB) : ['salao','barbearia','petshop','unhas','olhar','academia','clinica','oficina','outro'];
     if (chaves.indexOf(t) >= 0) return t;
     if (/barb/.test(t)) return 'barbearia';
     if (/pet|veterin|banhoetosa/.test(t)) return 'petshop';
     if (/unha|manicure|pedicure/.test(t)) return 'unhas';
     if (/sobrancelha|cilio|micropig|olhar/.test(t)) return 'olhar';
     if (/academia|fitness|muscula|crossfit|pilates/.test(t)) return 'academia';
+    if (/clinica|consultorio|medico|medicina|odonto|dentista|fisio|psicolog|nutri|terapia|saude/.test(t)) return 'clinica';
+    if (/oficina|mecanica|mecanico|automotivo|autopecas|borracharia|funilaria/.test(t)) return 'oficina';
+    if (/^outros?$|outro negocio|geral/.test(t)) return 'outro';
     if (/salao|cabelo|beleza|estetica/.test(t)) return 'salao';
     return '';
   }
@@ -29481,7 +29523,7 @@ window.addEventListener("pageshow",function(e){
     var rotCat = document.createElement('label'); rotCat.textContent = 'Categoria'; rotCat.setAttribute('style','display:block;margin:14px 0 5px;font-weight:700'); card.appendChild(rotCat);
     var sel = document.createElement('select'); sel.id = 'zuno-ponte-categoria';
     sel.setAttribute('style','width:100%;padding:12px;border:1px solid #cbbcf5;border-radius:12px;font-size:16px;background:#fff');
-    var chaves = (typeof CLOUD_CAT_TO_DB !== 'undefined' && CLOUD_CAT_TO_DB) ? Object.keys(CLOUD_CAT_TO_DB) : ['salao','barbearia','petshop','unhas','olhar','academia'];
+    var chaves = (typeof CLOUD_CAT_TO_DB !== 'undefined' && CLOUD_CAT_TO_DB) ? Object.keys(CLOUD_CAT_TO_DB) : ['salao','barbearia','petshop','unhas','olhar','academia','clinica','oficina','outro'];
     chaves.forEach(function(k){ var op = document.createElement('option'); op.value = k; op.textContent = rotuloCategoria(k); sel.appendChild(op); });
     if (dados.categoria) sel.value = dados.categoria;
     card.appendChild(sel);
