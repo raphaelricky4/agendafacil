@@ -8,24 +8,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect functions
+      - name: Inspect login views
         run: |
           python3 - <<'PY'
-          import re
           L=open('index.html',encoding='utf-8',errors='ignore').read().splitlines()
           def show(a,b,label):
               print('===RANGE',label,a,b)
-              for n in range(a,min(b,len(L))+1):
-                  print(n,L[n-1][:500])
-          for pat in ['function openLogin','openEmployee','employee-login','Sou Funcion','view-owner-account','signup-','owner-signup']:
-              print('===PAT',pat)
-              c=0
-              for n,l in enumerate(L,1):
-                  if pat.lower() in l.lower() and len(l)<1500:
-                      print(n,l.strip()[:460]);c+=1
-                      if c>=20: break
-          for n,l in enumerate(L,1):
-              if 'function openLogin' in l:
-                  show(n,n+70,'openLogin');break
-          show(4330,4435,'signup-html')
+              for n in range(a,b+1):
+                  print(n,L[n-1][:520])
+          show(4365,4382,'owner-start')
+          show(4418,4505,'login-and-employee')
+          for pat in ['openLogin','employee-login','Sou Funcionário','.login-card','.btn-violet','--violet',':root','showView("login")',"showView('login')"]:
+              hits=[n for n,l in enumerate(L,1) if pat.lower() in l.lower() and len(l)<1500]
+              print('===PAT',pat,'count',len(hits),hits[:30])
+              for n in hits[:12]:
+                  print(n,L[n-1].strip()[:460])
           PY
