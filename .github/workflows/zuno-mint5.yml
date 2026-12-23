@@ -1,0 +1,30 @@
+name: zuno-mint5
+on:
+  push:
+    paths: ['.github/workflows/zuno-mint5.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix signup link color
+        run: |
+          python3 - <<'PY'
+          s=open('index.html',encoding='utf-8').read()
+          css="<style id=\"zuno-owner-signup-mint5\">html body #view-owner-account .login-card button.login-switch,html body #view-owner-account .login-card button.login-switch:hover{color:#0b6b4f!important;background:#e7f7ef!important;border:1px solid #bfe9d2!important}html body #view-owner-account .login-card a{color:#0f766e!important}</style>"
+          assert 'zuno-owner-signup-mint5' not in s
+          assert '</body>' in s
+          s=s.replace('</body>',css+chr(10)+'</body>',1)
+          open('index.html','w',encoding='utf-8').write(s)
+          print('MINT5 OK')
+          PY
+      - name: Commit visual
+        run: |
+          git config user.name "raphaelricky4"
+          git config user.email "raphaelricky4@users.noreply.github.com"
+          git rm -q .github/workflows/zuno-mint5.yml
+          git add index.html
+          git commit -m "Garante cor legível do link Já tem conta"
+          git push origin HEAD:main
