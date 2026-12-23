@@ -1,256 +1,24 @@
+var CATEGORIES @ 6228101
+var BUSINESS_DEFS @ 14383090
+var FLAGSHIP_IDS @ 23706925
+var BUSINESSES @ 14389666
+BUSINESSES= @ 14389670
+function makeBusiness @ 14388922
+var SIGNUP_CAT_COPY @ 23981886
+var TENANT_THEMES @ 14982308
+function renderTenant @ 23613850
+var CAT_ORDER @ 14382900
+SIGNUP_CAT_COPY KEYS ['barbearia', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent', 'salao', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent', 'petshop', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent', 'unhas', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent', 'olhar', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent', 'academia', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent', 'clinica', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent', 'oficina', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent', 'outro', 'label', 'aSua', 'daSua', 'title', 'cta', 'planoTitle', 'dadosTitle', 'nomeLabel', 'nomeEx', 'whatsLabel', 'servicosTitle', 'proTitle', 'proLabel', 'proHint', 'proErr', 'onAccent']
+TENANT_THEMES KEYS ['salao', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'barbearia', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'petshop', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'unhas', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'olhar', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'academia', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'clinica', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'oficina', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'outro', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits', 'accent', 'dark', 'tag', 'phrase', 'slogan', 'benefits']
+CATEGORIES KEYS ['barbearia', 'label', 'plural', 'accent', 'imgs']
 
-=== function bizIsExample 1
-function bizIsExample(b){   return !!b&&!b.isNew     &&(b.ownerId==="acc-demo"||b.ownerId==="acc-
-parceiros"||!b.ownerId); } var SEED_ID_PATTERNS={
-clients:/^(cl|bc|nc|oc)[0-7]$/,tutors:/^tu[0-6]$/,pets:/^pet[1-7]$/,   vaccines:/^vc[1-7]$/,
-products:/^(p[1-6]|bp[1-6]|pp[1-9]|np[1-8]|op[1-8]|fpr[1-8])$/,   coupons:/^(cp|bcp|pcp|ncp|ocp|fcp)[1-3]$/,
-campaigns:/^(cm|bcm|pcm|ncm|ocm|fcm)[1-3]$/,   plans:/^(pl[1-3]|pk[1-3]|npl[1-3]|opl[1-3]|fpl[1-6])$/,
-subscriptions:/^(sb[1-3]|ps[1-3]|nsb[1-3]|osb[1-3])$/,   queue:/^(q[1-2]|nq[1-2]|oq[1-2])$/,waitlist:/^w1$/,
-deliveries:/^dl1$/,sales:/^sl[1-2]$/,blocks:/^pbl1$/,   transactions:/^(tx-
-desp[1-2]|btx-d[1-2]|ptx-(d[1-2]|sl[1-2])|ntx-d[1-2]|otx-d[1-2]|ftx-(d[1-3]|v[1-2]|fpay\d{1,2}))$/,
-students:/^fs([1-9]|1[0-2])$/,payments:/^fpay([1-9]|1[0-8])$/,
-checkins:/^fck\d{1,3}$/,assessments:/^fas[1-7]$/,
-exercises:/^fex([1-9]|1[0-9]|2[0-8])$/,sheets:/^fsh[0-2]$/,
-workouts:/^fwk\d{1,2}$/,classes:/^fcl[1-8]$/,reservations:/^frs\d{1,3}$/,
-equipment:/^feq[1-8]$/,rooms:/^frm[1-4]$/,challenges:/^fch[1-3]$/ }; var SEED_REVIEW_TEXTS=[   "Degradê
-perfeito e sem espera, agendei pelo link.",   "Pigmentação natural, ambiente top.",   "Ótimo
----ENDCTX---
-
-=== FLAGSHIP_IDS 4
-*/ var DEMO_OWNER_EMAIL="dono@agendafacil.demo"; var DEMO_ADMIN_EMAIL="admin@agendafacil.demo"; var
-FLAGSHIP_IDS=["bella-forma","navalha-de-ouro","amigo-fiel",   "bella-unha-esmalteria","olhar-perfeito-
-studio","forca-neon-academia"]; function passHash(s){var h=5381;for(var
-i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}return "h"+h.toString(36)} function authToday(){return
-iso(new Date())} function addDaysTo(s,n){var d=parseISO(s);d.setDate(d.getDate()+n);return iso(d)} function
-addMonthTo(s){var d=parseISO(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);   var last=new
-Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return iso(d)} function
-daysBetween(a,b){return Math.round((parseISO(b)-parseISO(a))/86400000)} function fmtBR(s){if(!s)return
----ENDCTX---
-To(today,-35),trialUsed:true}];   var subs={};   BUSINESSES.forEach(function(b,i){     var
-flagship=FLAGSHIP_IDS.indexOf(b.id)>-1;     var ownerId=flagship?"acc-demo":"acc-parceiros";
-b.ownerId=ownerId;     var start=addDaysTo(today,-(12+(i%18)));     var trialEnd=addDaysTo(start,5);     var
-sub={bizId:b.id,ownerId:ownerId,plan:"Zuno Pro",price:59.9,
-start:start,trialStart:start,trialEnd:trialEnd,due:addMonthTo(trialEnd),
-status:"active",payments:[],suspended:false};     /* histórico de exemplo: primeira mensalidade confirmada
-após o teste */     sub.payments.push({id:"pay-"+b.id+"-1",date:trialEnd,amount:59.9,       method:"Mercado
-Pago",status:"confirmado",       note:"Mensalidade confirmada pelo gateway (exemplo da demonstração)."});
-subs[b.id]=sub;   });   /* exempl
----ENDCTX---
-c)return; /* loja real de outro dono: sem assinatura local inventada */
-if(!b.ownerId)b.ownerId=FLAGSHIP_IDS.indexOf(b.id)>-1?"acc-demo":"acc-parceiros";     if(!AUTH.subs[b.id]){
-var today=authToday();       AUTH.subs[b.id]={bizId:b.id,ownerId:b.ownerId,plan:"Zuno Pro",
-price:AUTH.planPrice,start:today,trialStart:today,         trialEnd:addDaysTo(today,5),due:addDaysTo(today,5),
-status:"trial",payments:[],suspended:false};     }else if(!AUTH.subs[b.id].ownerId){
-AUTH.subs[b.id].ownerId=b.ownerId;     }   });
-if(AUTH.session&&!accountById(AUTH.session))AUTH.session=null;   refreshSubs(); } /* vencimento sem pagamento
-confirmado => INATIVA automática.    Loja real: manda a data/hora exata do banco (trial_ends_at no    teste,
-current_period_end na mensalidad
----ENDCTX---
-o      seu endereço individual de exemplo. */   var grid=$("biz-grid");if(!grid)return;   var
-demos=FLAGSHIP_IDS.map(function(id){return bizById(id)}).filter(Boolean);   var count=$("list-count");
-if(count)count.textContent=demos.length+" sites de exemplo · demonstração";
-grid.innerHTML=demos.map(function(b,idx){     var paidPrices=b.services.map(function(x){return
-x.price}).filter(function(v){return v>0});     var
-fromPrice=paidPrices.length?Math.min.apply(null,paidPrices):0;     return '<article class="biz-card" style="--
-accent:'+esc(b.accent)+';animation-delay:'+(idx*55)+'ms">'       +'<div class="photo-wrap"><img class="photo"
-src="'+safeImgSrc(b.img)+'" alt="'+esc(b.alt)+'">'       +'<span class="photo-tag">'+esc(b.type)+' ·
-Demonstração</span>'       +'<span class="new-badge phot
----ENDCTX---
-
-=== function loadTenantBySlug 1
-function loadTenantBySlug(slug,updateRoute){   slug=normalizeSlug(slug);   if(!slug){goPlatform();return null}
-state.tenantSlug=slug;state.tenantBizId=null;state.tenantStatus="loading";
-if(updateRoute!==false)setTenantRoute(slug);   showTenant();   var local=bizBySlug(slug);
-if(local&&!local.cloud){activateTenant(local,false);showTenant();return local}
-if(local&&local.cloud&&ownsBiz(local)){     activateTenant(local,false);showTenant();
-cloudFetchTenantBusiness(slug).then(function(fresh){       if(fresh&&state.tenantSlug===slug&&$("view-
-tenant").classList.contains("active"))renderTenant();     }).catch(function(){});     return local;   }   var
-fresh=null;   try{fresh=await cloudFetchTenantBusiness(slug)}catch(e){fresh=null}
-if(state.tenantSlug!==slug)return fresh;   if(fresh){activateTenant(fresh,false);showTenant();return fresh}
-if(local&&bizVisibleToClient(local)){activateTenant(local,false);showTenant();return local}
-state.tenantBizId=null;state.tenantStatus="notfound";showTenant();   return null; } function
-openDemoExample(id){   var b=bizById(id);   if(!b)return;   loadTenantBySlug(bizSlug(b)); } function
-goPlatform(fromHistory){   /* raiz = landing de vendas para donos (view-entry reformulada);      site de loja
-continua so pelo endereco individual (?loja=slug) */
-clearTenant(fromHistory?false:undefined);state.preview=false;setMode("owner");setAccent(null);
-document.title="Zuno — Seu negócio merece uma agenda profissional e um site só dele";   showView("entry"); }
-function tenantClient(){   var b=tenantBiz();if(!b)return;   if(!bizVisibleToClient(b)){     toast("O
-agendamento online desta loja está temporariamente indisponível. Fale direto com a loja.");     return;   }
-if(b.category==="barbearia"){bbStartClient();return}   if(b.category==="salao"){slStartClient();return}
-setMode("client");openBusiness(b.id,false,{direct:true}); } function tenantOwner(){   var
-b=tenantBiz();if(!b)return;   if(bizIsExample(b)){     var demoCat=validSignupCat(b.category)?b.category:null;
-openModal("Site de demonstração",       "Este é um negócio de exemplo, sem acesso de dono. "       +(demoCat
-?"Cadastre "+signupCopy(demoCat).aSua+" para ter seu próprio endereço, página e painel — o cadastro abre
-direto na categoria, sem misturar com outras."         :"Cadastre sua loja para ter seu próprio endereço,
-página e painel."),       demoCat?signupCopy(demoCat).cta:"Cadastrar minha loja",
-function(){clearTenant();openSignup(demoCat)});     return;   }   var acc=currentAccount();
-if(acc&&acc.role==="employee"){     toast("Seu acesso é de funcionário: o painel do dono não abre com seu
-login. Você vê só a sua agenda.");     empRouteIfEmployee(acc);return;   }
-if(acc&&ownsBiz(b)){state.ownerBiz=b.id;openOwner();return}   if(acc&&!ownsBiz(b)){     toast("Você está
-logado em outra conta. Este painel é só do dono do "+b.name+".");     openMyStores();return;   }
-openLogin(); } /* ================= Sou Funcionário (terceiro
----ENDCTX---
-
-=== function validSignupCat 1
-function validSignupCat(c){return !!(c&&CATEGORIES[c]&&SIGNUP_CAT_COPY[c])} function signupCopy(c){return
-SIGNUP_CAT_COPY[c]||SIGNUP_CAT_COPY.salao} /* categoria escolhida antes da conta existir (card/loja da
-categoria):    guardada neste aparelho para atravessar criação de conta, confirmação    de e-mail e login sem
-cair na tela de escolher categoria */ function signupCatIntent(){   var c=AUTH&&AUTH.pendingSignupCat;
-return validSignupCat(c)?c:null; } function setSignupCatIntent(c){   if(!AUTH)return;
-if(validSignupCat(c))AUTH.pendingSignupCat=c;   else delete AUTH.pendingSignupCat;   authSave(); } /*
-categoria do lugar de onde o cadastro foi aberto: painel de uma loja    ou site da loja (exemplo ou real).
-Página principal/conta = nenhuma. */ function signupContextCat(){   var
-cur=document.querySelector(".view.active");   if(!cur)return null;   var b=null;   if(cur.id==="view-
-owner")b=bizById(state.ownerBiz);   else if(cur.id==="view-tenant"||cur.id==="view-business"
-||cur.id==="view-booking"||cur.id==="view-success")b=tenantBiz()||state.biz;   return
-(b&&validSignupCat(b.category))?b.category:null; } function applySignupTheme(){   var
-sg=state.signup,view=$("view-signup");   var locked=!!(sg&&sg.locked&&validSignupCat(sg.cat));   if(view){
-if(locked){       var th=TENANT_THEMES[sg.cat];       view.setAttribute("data-cat",sg.cat);
-view.style.setProperty("--sg-accent",th.accent);       view.style.setProperty("--sg-dark",th.dark);
-view.style.setProperty
----ENDCTX---
-
-=== function signupCopy 1
-function signupCopy(c){return SIGNUP_CAT_COPY[c]||SIGNUP_CAT_COPY.salao} /* categoria escolhida antes da conta
-existir (card/loja da categoria):    guardada neste aparelho para atravessar criação de conta, confirmação
-de e-mail e login sem cair na tela de escolher categoria */ function signupCatIntent(){   var
-c=AUTH&&AUTH.pendingSignupCat;   return validSignupCat(c)?c:null; } function setSignupCatIntent(c){
-if(!AUTH)return;   if(validSignupCat(c))AUTH.pendingSignupCat=c;   else delete AUTH.pendingSignupCat;
-authSave(); } /* categoria do lugar de onde o cadastro foi aberto: painel de uma loja    ou site da loja
-(exemplo ou real). Página principal/conta = nenhuma. */ function signupContextCat(){   var
-cur=document.querySelector(".view.active");   if(!cur)return null;   var b=null;   if(cur.id==="view-
-owner")b=bizById(state.ownerBiz);   else if(cur.id==="view-tenant"||cur.id==="view-business"
-||cur.id==="view-booking"||cur.id==="view-success")b=tenantBiz()||state.biz;   return
-(b&&validSignupCat(b.category))?b.category:null; } function applySignupTheme(){   var
-sg=state.signup,view=$("view-signup");   var locked=!!(sg&&sg.locked&&validSignupCat(sg.cat));   if(view){
-if(locked){       var th=TENANT_THEMES[sg.cat];       view.setAttribute("data-cat",sg.cat);
-view.style.setProperty("--sg-accent",th.accent);       view.style.setProperty("--sg-dark",th.dark);
-view.style.setProperty("--sg-on-accent",signupCopy(sg.cat).onAccent);     }else{
-view.removeAttribute("data-cat");       view.style.removeProperty("--sg-accent");
-view.style.removeProperty("--sg-dark");       view.style.removeProperty("--sg-on-accent");     }   }   var
-title=$("signup-title");   if(title)title.textContent=locked?signupCopy(sg.cat).title:"Cadastre seu negócio";
-if(locked)setAccent({accent:TENANT_THEMES[sg.cat].accent,     accentInk:signupCopy(sg.cat).onAccent});   else
-setAccent(null);   return locked; } function signupHeroHTML(cat){   var
-c=CATEGORIES[cat],th=TENANT_THEMES[cat];   return '<div class="sg-hero">'     +'<img
-src="'+safeImgSrc(c.imgs[0])+'" alt="'+esc(c.alt)+'">'     +'<div class="sg-hero-in"><div class="sg-hero-
-text">'     +'<span class="sg-hero-chip">'+esc(th.tag)+'</span>'     +'<p>'+esc(th.phrase)+'</p></div>'
-+'<button class="sg-hero-change" type="button" data-action="signup-change-cat">Trocar categoria</button>'
-+'</div></div>'; } function signupChangeCat(){   captureSignupForm();
-state.signup.locked=false;state.signup.step=0;   renderSignup();window.scrollTo(0,0); } function
-captureSignupForm(){   var sg=state.signup;   if(!sg)return;   if(sg.step===2&&$("s-nome")){     var
-addr=$("s-cep")?readCepFields("s"):draftAddressParts(sg.data);     sg.data=Object.assign({},sg.data,{
-ownerNome:$("s-owner-nome").value,ownerEmail:$("s-owner-email").value,       ownerFone:$("s-owner-
-fone").value,       nome:$("s-nome").value,slug:$("s-slug")?$("s-slug").value:"",
-cep:addr.cep,rua:addr.rua,numero:addr.numero,complemento:addr.complemento,
-bairro:addr.bairro,cidade:addr.cidade,uf:addr.uf,
-endereco:formatStoreAddress(addr),whats:$("s-whats").value,       horario:$("s-horario").value});   }else
-if(sg.step===3&&document.querySelector(".svc-name")){     sg.services=readServices();   }else
-if(sg.step===4&&$("s-pro0")){     sg.data.pros=[0,1,2].map(function(i){return $("s-pro"+i).value});   } }
-function showOwnerAccount(){   var acc=currentAccount();   setMode("owner");setAccent(null);   var note=$("
----ENDCTX---
-
-=== clinica:{ 3
-clinica:{label:"Clínica",plural:"Clínicas",accent:"#0e7490", imgs:["<IMG>'http://www.w3.org/2000/svg'
-width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
-color='%230e7490'/><stop offset='1' stop-color='%2322d3ee'/></linearGradient></defs><rect width='1200'
-height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
-anchor='middle'>🏥</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
-width='1200' height='800' fill='%23ecfeff'/><text x='600' y='470' font-size='240' text-
-anchor='middle'>🩺</text></svg>"], alt:"Clínica com agenda de consultas e atendimentos", services:[
-{name:"Consulta inicial",price:150,dur:40,durLabel:"40 min"}, {name:"Retorno",price:90,dur:30,durLabel:"30
-min"}, {name:"Avaliação",price:120,dur:45,durLabel:"45 min"}, {name:"Exame / procedimento
-agendado",price:180,dur:60,durLabel:"1h"}, {name:"Sessão de acompanhamento",price:110,dur:50,durLabel:"50
-min"}], specs:["Clínica geral","Odontologia","Fisioterapia","Psicologia","Nutrição"],
-colors:["#0e7490","#0891b2","#0d9488","#2563eb","#65a30d"]},
-oficina:{label:"Oficina",plural:"Oficinas",accent:"#b45309", imgs:["<IMG>'http://www.w3.org/2000/svg'
-width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
-color='%2378350f'/><stop offset='1' stop-color='%23f59e0b'/></linearGradient></defs><rect width='1200'
-height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
-anchor='middle'>🔧</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
-width='1200' height='800' fill='%23fffbeb'/><text x='600' y='470' font-size='240' text-
-anchor='middle'>🚗</text></svg>"], alt:"Oficina mecânica com agenda de revisões e serviços", services:[
-{name:"Revisão programada",price:199,dur:90,durLabel:"1h30"}, {name:"Troca de óleo e
-filtros",price:149,dur:60,durLabel:"1h"}, {name:"Diagnóstico / avaliação",price:89,dur:45,durLabel:"45 min"},
-{name:"Freios (avaliação e troca)",price:249,dur:120,durLabel:"2h"}, {name:"Alinhamento e bal
----ENDCTX---
-
-=== oficina:{ 3
-oficina:{label:"Oficina",plural:"Oficinas",accent:"#b45309", imgs:["<IMG>'http://www.w3.org/2000/svg'
-width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
-color='%2378350f'/><stop offset='1' stop-color='%23f59e0b'/></linearGradient></defs><rect width='1200'
-height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
-anchor='middle'>🔧</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
-width='1200' height='800' fill='%23fffbeb'/><text x='600' y='470' font-size='240' text-
-anchor='middle'>🚗</text></svg>"], alt:"Oficina mecânica com agenda de revisões e serviços", services:[
-{name:"Revisão programada",price:199,dur:90,durLabel:"1h30"}, {name:"Troca de óleo e
-filtros",price:149,dur:60,durLabel:"1h"}, {name:"Diagnóstico / avaliação",price:89,dur:45,durLabel:"45 min"},
-{name:"Freios (avaliação e troca)",price:249,dur:120,durLabel:"2h"}, {name:"Alinhamento e
-balanceamento",price:129,dur:60,durLabel:"1h"}, {name:"Ar-condicionado
-(higienização)",price:159,dur:60,durLabel:"1h"}], specs:["Mecânica geral","Freios e suspensão","Elétrica e
-diagnóstico","Troca de óleo","Alinhamento e balanceamento"],
-colors:["#b45309","#ea580c","#dc2626","#334155","#0f766e"]}, outro:{label:"Outro",plural:"Outros
-negócios",accent:"#6d28d9", imgs:["<IMG>'http://www.w3.org/2000/svg' width='1200'
-height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
-color='%236d28d9'/><stop offset='1' stop-color='%23ec4899'/></linearGradient></defs><rect width='1200'
-height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
-anchor='middle'>✨</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
-width='1200' height='800' fill='%23faf5ff'/><text x='600' y='470' font-size='240' text-
-anchor='middle'>📅</text></svg>"], alt:"Negócio com agenda de atendimentos e serviços", services:[
-{name:"Atendimento / consulta",price:80,dur:45,durLabel:"45 min"}, {name:"Serviço
-padrão",price:100,dur:60,durLabel:"1h"}, {name:"Avaliação inicial",pr
----ENDCTX---
-
-=== function tenantEmployee 1
-function tenantEmployee(){   var b=tenantBiz();if(!b)return;   if(bizIsExample(b)){     var
-demoCatEmp=validSignupCat(b.category)?b.category:null;     openModal("Site de demonstração",       "Este é um
-negócio de exemplo, sem funcionários de verdade. Numa loja real, o dono cria o acesso no cadastro do
-profissional e ele entra por aqui para ver só a própria agenda.",
-demoCatEmp?signupCopy(demoCatEmp).cta:"Cadastrar minha loja",
-function(){clearTenant();openSignup(demoCatEmp)});     return;   }   EMP.intent=true;
-if(CLOUD.session&&CLOUD.user&&EMP.link      &&String(EMP.link.business_id)===String(b.cloudId||b.id)){
-openEmployeePanel();return;   }   openEmployeeLogin(); } function openEmployeeLogin(){   EMP.intent=true;
-var b=tenantBiz();   var sub=$("emp-login-sub");   if(sub)sub.textContent=b&&!bizIsExample(b)     ?"Entre com
-o e-mail e a senha de acesso que o dono cadastrou para você, para ver só a sua agenda no "+b.name+"."
-:"Entre com o e-mail e a senha de acesso que o dono cadastrou para você, para ver só a sua agenda.";
-setAccent(null);showView("employee-login");   var em=$("emp-login-email");
-if(em)setTimeout(function(){em.focus()},60); } /* vínculo do usuário logado com o cadastro de profissional:
-RPC de claim (reserva: liga pelo e-mail se a conta já existia) e,    de reserva, leitura do próprio
-professionals por user_id */ async function empFindLink(user){   if(!user||!CLOUD.session)return null;   try{
-var claimed=await cloudFetch("/rest/v1/rpc/employee_claim_access",       {method:"POST",body:{}});
-if(claimed&&claimed.professional_id)return empStripCommission(claimed);     if(claimed===null)return null;
-}catch(e){/* SQL/função ainda não rodado: tenta a leitura direta */}   try{     var rows=await
-cloudFetch("/rest/v1/professionals?user_id=eq."       +encodeURIComponent(user.id)
-+"&select=id,business_id,name,specialty,email,photo_url,access_status"
-+",perm_update_status:access_permissions->update_status"
-+",perm_view_contact:access_permissions->view_client_contact"
-+",perm_view_commission:access_permissions->view_commission&limit=1")||[];     var r=rows[0];     if(r)return
-empStripCommission(
----ENDCTX---
-
-=== var BUSINESSES 1
-var BUSINESSES=BUSINESS_DEFS.map(makeBusiness); /* Salao de referencia do modulo completo: equipe e servicos
-proprios */ (function(){   var bella=BUSINESSES.filter(function(b){return b.id==="bella-forma"})[0];
-bella.pros=[     {name:"Carla Souza",spec:"Cabeleireira",color:"#7c3aed",atendimentos:["cabelo"]},
-{name:"Fernanda Lima",spec:"Colorista",color:"#db2777",atendimentos:["cabelo"]},     {name:"Juliana
-Alves",spec:"Manicure, sobrancelha e estética",color:"#16a34a",
-atendimentos:["manicure","pedicure","sobrancelha","cilios","estetica"]},     {name:"Rafael
-Costa",spec:"Barbeiro",color:"#2563eb",atendimentos:["cabelo"]}];   bella.services=[     {name:"Corte
-Feminino",price:90,dur:60,durLabel:"1h",cat:"Cabelo",desc:"Corte personalizado com finalização."},
-{name:"Coloração",price:220,dur:150,durLabel:"2h30",cat:"Coloração",desc:"Cor completa com tratamento pós-
-química."},     {name:"Escova + Hidratação",price:140,dur:90,durLabel:"1h30",cat:"Cabelo",desc:"Hidratação
-profunda e escova modelada."},
-{name:"Mechas",price:260,dur:150,durLabel:"2h30",cat:"Coloração",desc:"Mechas iluminadas com matização."},
-{name:"Limpeza de Pele",price:120,dur:60,durLabel:"1h",cat:"Estética",desc:"Limpeza profunda com peeling
-suave."},     {name:"Manicure",price:45,dur:45,durLabel:"45 min",cat:"Manicure",desc:"Cutilagem, esmaltação e
-hidratação."},     {name:"Pedicure",price:50,dur:45,durLabel:"45 min",cat:"Pedicure",desc:"Cutilagem,
-esfoliação e esmaltação dos pés."},     {name:"Extensão de cílios fio a
-fio",price:180,dur:120,durLabel:"2h",cat:"Cílios",desc:"Alongamento fio a fio com efeito natural."},
-{name:"Design de Sobrancelhas",price:45,dur:30,durLabel:"30 min",cat:"Estética",desc:"Design personalizado
-para o seu rosto."},     {name:"Corte e Escova",price:180,du
----ENDCTX---
-
-=== BUSINESS_DEFS.map 1
-ces:cat.services.map(function(s){       return
+=== function makeBusiness 1
+function makeBusiness(def){   var cat=CATEGORIES[def.cat];   return
+{id:def.id,slug:def.id,demo:true,category:def.cat,type:cat.label,name:def.name,bairro:def.bairro,
+address:def.address,rating:def.rating,reviews:def.reviews,dist:def.dist,
+img:cat.imgs[def.img%cat.imgs.length],alt:cat.alt+" — "+def.name,     hours:def.cat==="academia"?"Seg a Sáb ·
+05:00 às 23:00":"Seg a Sáb · 09:00 às 18:00",accent:cat.accent,accentInk:"#fff",isNew:false,
+services:cat.services.map(function(s){       return
 {name:s.name,price:s.price===0?0:round5(s.price*def.factor),dur:s.dur,durLabel:s.durLabel}}),
 pros:def.pros.map(function(name,i){       return
 {name:name,spec:cat.specs[i%cat.specs.length],color:cat.colors[i%cat.colors.length]}})}; } var
@@ -272,42 +40,138 @@ hidratação."},     {name:"Pedicure",price:50,dur:45,durLabel:"45 min",cat:"Ped
 esfoliação e esmaltação dos pés."},     {name:"Extensão de cílios fio a
 fio",price:180,dur:120,durLabel:"2h",cat:"Cílios",desc:"Alongamento fio a fio com efeito natural."},
 {name:"Design de Sobrancelhas",price:45,dur:30,durLabel:"30 min",cat:"Estética",desc:"Design personalizado
-para o seu rosto."},     {name:"Corte e Escova",price:180,dur:90,durLabel:"
+para o seu rosto."},     {name:"Corte e Escova",price:180,dur:90,durLabel:"1h30",cat:"Cabelo",desc:"Corte +
+escova m
 ---ENDCTX---
 
-=== function bizVisibleToClient 1
-function bizVisibleToClient(b){   refreshSubs();   var s=subOf(b.id);   if(b&&b.cloud){     /* loja real: quem
-manda é o is_published do banco; assinatura        vencida conhecida neste aparelho também tira da vitrine */
-if(s&&s.cloud&&(s.status==="inactive"||s.status==="suspended"))return false;
-if(b.isPublished!==undefined)return !!b.isPublished;   }   return
-!!s&&(s.status==="trial"||s.status==="active"); } function ownsBiz(b){   var
-a=currentAccount();if(!a||!b)return false;   return a.role==="admin"||b.ownerId===a.id; } function myStores(){
-var a=currentAccount();if(!a)return [];   return BUSINESSES.filter(function(b){return
-a.role==="admin"||b.ownerId===a.id}); } /* loja de exemplo (demonstração/parceiros) x loja de dono de verdade:
-conta/loja nova nasce 100% zerada em todos os módulos — nada de    cliente, agendamento, caixa, comissão,
-estoque, fila, avaliação ou    histórico de exemplo. Exemplo só nas lojas de demonstração. */ function
-bizIsExample(b){   return !!b&&!b.isNew     &&(b.ownerId==="acc-demo"||b.ownerId==="acc-
-parceiros"||!b.ownerId); } var SEED_ID_PATTERNS={
-clients:/^(cl|bc|nc|oc)[0-7]$/,tutors:/^tu[0-6]$/,pets:/^pet[1-7]$/,   vaccines:/^vc[1-7]
+=== {id:"navalha-de-ouro" 1
+{id:"navalha-de-ouro",cat:"barbearia",name:"Barbearia Navalha de Ouro",bairro:"Tambaú",address:"Av. Epitácio
+Pessoa, 1234 · Tambaú, João Pessoa",rating:"4,9",reviews:312,dist:"1,2
+km",factor:1,img:0,pros:["Rafael","Lucas","Thiago"]},   {id:"barba-e-navalha",cat:"barbearia",name:"Barba &
+Navalha Barbearia",bairro:"Manaíra",address:"Av. Edson Ramalho, 450 · Manaíra, João
+Pessoa",rating:"4,8",reviews:187,dist:"2,4 km",factor:0.9,img:1,pros:["Diego","Felipe","Rodrigo"]},
+{id:"corte-fino",cat:"barbearia",name:"Barbearia Corte Fino",bairro:"Bancários",address:"Rua Bancário Sérgio
+Guerra, 210 · Bancários, João Pessoa",rating:"4,7",reviews:143,dist:"4,1
+km",factor:0.8,img:2,pros:["Anderson","Bruno","Caio"]},   {id:"dom-barba",cat:"barbearia",name:"Dom Barba
+Club",bairro:"Centro",address:"Rua das Trincheiras, 98 · Centro, João
+Pessoa",rating:"4,9",reviews:264,dist:"3,0 km",factor:1.1,img:3,pros
 ---ENDCTX---
 
-=== function tenantClient 1
-function tenantClient(){   var b=tenantBiz();if(!b)return;   if(!bizVisibleToClient(b)){     toast("O
-agendamento online desta loja está temporariamente indisponível. Fale direto com a loja.");     return;   }
-if(b.category==="barbearia"){bbStartClient();return}   if(b.category==="salao"){slStartClient();return}
-setMode("client");openBusiness(b.id,false,{direct:true}); } function tenantOwner(){   var
-b=tenantBiz();if(!b)return;   if(bizIsExample(b)){     var demoCat=validSignupCat(b.category)?b.category:null;
-openModal("Site de demonstração",       "Este é um negócio de exemplo, sem acesso de dono. "       +(demoCat
-?"Cadastre "+signupCopy(demoCat).aSua+" para ter seu próprio endereço, página e painel — o cadastro abre
-direto na categoria, sem misturar com outras."         :"Cadastre sua loja para ter seu próprio endereço,
-página e painel."),       demoCat?signupCopy(demoCat).cta:"Cadastrar minha loja",
-function(){clearTenant();openSignup(demoCat)});     return;   }   var acc=currentAccount();
-if(acc&&acc.role==="employee"){     toast("Seu acesso é de funcionário: o painel do dono não abre com seu
-login. Você vê só a sua agenda.");     empRouteIfEmployee(acc);return;   }
-if(acc&&ownsBiz(b)){state.ownerBiz=b.id;openOwner();return}   if(acc&&!ownsBiz(b)){     toast("Você está
-logado em outra conta. Este painel é só do dono do "+b.name+".");     openMyStores();return;   }
-openLogin(); } /* ================= Sou Funcionário (terceiro acesso) =================    Começando pelo
-Salão (cadastro do profissional no painel do dono),    com a base comum pronta para as outras categorias:
-página da loja    ganha Sou Funcionário, login individual e painel só com os    atendimentos daquele
-profissional, naquela loja.     MODELO: nenhum cadastro duplicado.
+=== var FLAGSHIP_IDS 1
+var FLAGSHIP_IDS=["bella-forma","navalha-de-ouro","amigo-fiel",   "bella-unha-esmalteria","olhar-perfeito-
+studio","forca-neon-academia"]; function passHash(s){var h=5381;for(var
+i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}return "h"+h.toString(36)} function authToday(){return
+iso(new Date())} function addDaysTo(s,n){var d=parseISO(s);d.setDate(d.getDate()+n);return iso(d)} function
+addMonthTo(s){var d=parseISO(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);   var last=new Da
+---ENDCTX---
+
+=== function renderTenant 1
+function renderTenant(){   var body=$("tenant-body");if(!body)return;   var b=tenantBiz();
+if(state.tenantStatus==="loading"||!b&&state.tenantStatus!=="notfound"){     body.innerHTML='<div
+class="tenant"><div class="wrap"><div class="tenant-state">'       +'<div class="tenant-spinner" aria-
+hidden="true"></div>'       +'<h1>Abrindo o site da loja…</h1>'       +'<p>Estamos carregando a página deste
+estabelecimento.</p></div></div></div>';     return;   }   if(!b||state.tenantStatus==="notfound"){
+body.innerHTML='<div class="tenant"><div class="wrap"><div class="tenant-state">'       +'<span class="entry-
+ic" aria-hidden="true">'+tenantIcon("store")+'</span>'       +'<h1>Este endereço não está no ar</h1>'
++'<p>Não encontramos um estabelecimento ativo em <b>'+esc(storeFutureUrl(state.tenantSlug))+'</b>. '
++'Confira se o link está certinho ou peça o endereço atualizado direto para a loja. '       +'Por segurança,
+não mostramos outras lojas aqui.</p>'       +'<button class="btn btn-violet" type="button" data-
+action="tenant-retry">Tentar de novo</button> '       +'<button class="btn btn-ghost" type="button" data-
+action="go-platform">Conhecer o Zuno</button>'       +'</div></div></div>';     return;   }   var
+th=tenantTheme(b),cat=CATEGORIES[b.category]||CATEGORIES.salao;   var demo=bizIsExample(b);   var
+inactive=!bizVisibleToClient(b);
+if(b.category==="barbearia"){renderBarberTenant(body,b,th,demo,inactive);return}
+if(b.category==="salao"){renderSalonTenant(body,b,th,demo,inactive);return}   var logo=b.photo     ?'<img
+class="tenant-logo" src="'+safeImgSrc(b.photo)+'" alt="Logo de '+esc(b.name)+'">'     :'<span class="tenant-
+logo tenant-logo-fallback" aria-hidden="true">'+esc(tenantInitials(b.name))+'</span>';   var
+benefitIcons=["scissors","star","shield","heart"];   body.innerHTML='<div class="tenant" style="--
+t-accent:'+esc(th.accent)+';--t-dark:'+esc(th.dark)+'">'     +'<div class="tenant-hero">'     +'<img
+class="tenant-hero-img" src="'+safeImgSrc(b.img||cat.imgs[0])+'" alt="'+esc(b.alt||cat.alt)+'">'     +'<div
+class="wrap">'     +'<div class="tenant-top">'+logo     +'<div class="tenant-
+brand"><b>'+esc(b.name)+'</b><small>'+esc(th.tag)+'</small></div>'     +'<div class="tenant-
+quick">'+tenantIcon("calendar")+'<span>Agende seu horário de forma rápida e fácil!</span></div>'     +'</div>'
++'<div class="tenant-welcome"><p class="tw-hello">Bem-vindo ao</p>'     +'<h1>'+esc(b.name)+'!</h1>'     +'<p
+class="tw-phrase">'+esc(th.phrase)+'</p>'     +(demo?'<span class="tenant-demo-badge">Site de demonstração ·
+negócio de exemplo</span>':"")     +(inactive&&!demo?'<span class="tenant-demo-badge">Agendamento online
+temporariamente indisponível</span>':"")     +'<div class="tenant-meta">'
++(b.address?'<span>'+tenantIcon("pin")+esc(b.address)+'</span>':"")
++(b.hours?'<span>'+tenantIcon("clock")+esc(b.hours)+'</span>':"")     +'</div></div>'     +'<div
+class="tenant-cards">'     +'<article class="tenant-card client"><span class=
+---ENDCTX---
+
+=== clinica: 5
+min"}],     specs:["Musculação e avaliação física","Spinning e funcional","Personal trainer","Pilates e
+mobilidade","Cross training"],     colors:["#7c3aed","#16a34a","#db2777","#2563eb","#ea580c"]},
+clinica:{label:"Clínica",plural:"Clínicas",accent:"#0e7490", imgs:["<IMG>'http://www.w3.org/2000/svg'
+width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
+color='%230e7490'/><stop offset='1' stop-color='%2322d3ee'/></linearGradient></defs><rect width='1200'
+height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🏥</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
+width='1200' height='800' fill='%23ecfeff'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🩺</text></svg>"], alt:"Clínica com agenda de consultas e atendimentos", services:[
+{name:"Consulta inicial",price:150,dur:40,durLabel:"40 min"}, {name:"Retorno",price:90,dur:30,durLabel:"30
+min"}, {name:"Avaliação",price:120,dur:45,durLabel:"45 min"}, {n
+---ENDCTX---
+ aulas e avaliação com reserva rápida pelo celular.",     slogan:"Sua evolução começa aqui!",
+benefits:["Aulas e treinos","Professores especializados","Reserva segura","Energia em cada treino"]},
+clinica:{accent:"#0e7490",dark:"#062a33",tag:"Clínica & Saúde",phrase:"Agende sua consulta ou atendimento com
+horário garantido, sem esperar resposta no WhatsApp.",slogan:"Cuidado e pontualidade em cada
+atendimento!",benefits:["Agendamento online 24h","Profissionais de saúde","Horário garantido","Atendimento
+humanizado"]}, oficina:{accent:"#b45309",dark:"#2a1602",tag:"Oficina Mecânica",phrase:"Agende a revisão ou o
+serviço do seu carro com horário garantido, sem fila na oficina.",slogan:"Seu carro cuidado, com hora
+marcada!",benefits:["Agendamento online 24h","Mecânicos especializados","Horário garantido","Revisão e
+manutenção"]}, outro:{accent:"#6d28d9",dark:"#1e1033",tag:"Agendamento Online",phrase:"Agende seu atendimento
+ou serviço com horário garantido, direto pelo celular.",slogan:"Seu horário reservado em poucos
+toques!",benefits:["Agendamento online 24h","Atendimento personalizado
+---ENDCTX---
+AT=0,CLOUD_BK_ERR_SHOWN=false; var CLOUD_CAT_TO_DB={salao:"salao",barbearia:"barbearia",petshop:"petshop",   u
+nhas:"manicure_pedicure",olhar:"sobrancelhas_cilios_micropigmentacao",academia:"academia",clinica:"clinica",of
+icina:"oficina",outro:"outro"}; var CLOUD_CAT_FROM_DB={salao:"salao",barbearia:"barbearia",petshop:"petshop",
+manicure_pedicure:"unhas",sobrancelhas_cilios_micropigmentacao:"olhar",academia:"academia",clinica:"clinica",o
+ficina:"oficina",outro:"outro"}; function cloudMsg(id,text,kind){   var el=$(id);if(!el)return;
+el.hidden=!text;el.textContent=text||"";   el.className="cloud-msg"+(kind?" "+kind:""); } function
+cloudBusy(id,busy,label){   var el=$(id);if(!el)return;
+if(busy){el.dataset.label=el.textContent;el.disabled=true;el.textContent=label||"Aguarde…"}
+else{el.disabled=false;if(el.dataset.label)el.textContent=el.dataset.label} } function cloudSaveSession(sess){
+CLOUD.session=sess||null;   try{     if(sess)localStorage.setItem(CLOUD_SESSION_KEY,JSON.stringify(sess));
+else localStorage.removeItem(CLOUD_SESSION_KEY);   }catch(e){} } function cloudLoadSe
+---ENDCTX---
+
+=== oficina: 5
+são de acompanhamento",price:110,dur:50,durLabel:"50 min"}], specs:["Clínica
+geral","Odontologia","Fisioterapia","Psicologia","Nutrição"],
+colors:["#0e7490","#0891b2","#0d9488","#2563eb","#65a30d"]},
+oficina:{label:"Oficina",plural:"Oficinas",accent:"#b45309", imgs:["<IMG>'http://www.w3.org/2000/svg'
+width='1200' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-
+color='%2378350f'/><stop offset='1' stop-color='%23f59e0b'/></linearGradient></defs><rect width='1200'
+height='800' fill='url(%23g)'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🔧</text></svg>","<IMG>'http://www.w3.org/2000/svg' width='1200' height='800'><rect
+width='1200' height='800' fill='%23fffbeb'/><text x='600' y='470' font-size='240' text-
+anchor='middle'>🚗</text></svg>"], alt:"Oficina mecânica com agenda de revisões e serviços", services:[
+{name:"Revisão programada",price:199,dur:90,durLabel:"1h30"}, {name:"Troca de óleo e
+filtros",price:149,dur:60,durLabel:"1h"}, {name:"Diagnóstico / avaliação",price:89
+---ENDCTX---
+do, sem esperar resposta no WhatsApp.",slogan:"Cuidado e pontualidade em cada
+atendimento!",benefits:["Agendamento online 24h","Profissionais de saúde","Horário garantido","Atendimento
+humanizado"]}, oficina:{accent:"#b45309",dark:"#2a1602",tag:"Oficina Mecânica",phrase:"Agende a revisão ou o
+serviço do seu carro com horário garantido, sem fila na oficina.",slogan:"Seu carro cuidado, com hora
+marcada!",benefits:["Agendamento online 24h","Mecânicos especializados","Horário garantido","Revisão e
+manutenção"]}, outro:{accent:"#6d28d9",dark:"#1e1033",tag:"Agendamento Online",phrase:"Agende seu atendimento
+ou serviço com horário garantido, direto pelo celular.",slogan:"Seu horário reservado em poucos
+toques!",benefits:["Agendamento online 24h","Atendimento personalizado","Horário garantido","Reserva segura"]}
+}; function tenantTheme(b){   var base=TENANT_THEMES[b&&b.category]||TENANT_THEMES.salao;   var
+accent=(b&&/^#[0-9a-fA-F]{6}$/.test(b.brandColor||""))?b.brandColor:base.accent;   return
+{accent:accent,dark:base.dark,tag:base.tag,     phrase:(b&&b.tagline)||base.phrase,slogan:base.slo
+---ENDCTX---
+SHOWN=false; var CLOUD_CAT_TO_DB={salao:"salao",barbearia:"barbearia",petshop:"petshop",   unhas:"manicure_ped
+icure",olhar:"sobrancelhas_cilios_micropigmentacao",academia:"academia",clinica:"clinica",oficina:"oficina",ou
+tro:"outro"}; var CLOUD_CAT_FROM_DB={salao:"salao",barbearia:"barbearia",petshop:"petshop",   manicure_pedicur
+e:"unhas",sobrancelhas_cilios_micropigmentacao:"olhar",academia:"academia",clinica:"clinica",oficina:"oficina"
+,outro:"outro"}; function cloudMsg(id,text,kind){   var el=$(id);if(!el)return;
+el.hidden=!text;el.textContent=text||"";   el.className="cloud-msg"+(kind?" "+kind:""); } function
+cloudBusy(id,busy,label){   var el=$(id);if(!el)return;
+if(busy){el.dataset.label=el.textContent;el.disabled=true;el.textContent=label||"Aguarde…"}
+else{el.disabled=false;if(el.dataset.label)el.textContent=el.dataset.label} } function cloudSaveSession(sess){
+CLOUD.session=sess||null;   try{     if(sess)localStorage.setItem(CLOUD_SESSION_KEY,JSON.stringify(sess));
+else localStorage.removeItem(CLOUD_SESSION_KEY);   }catch(e){} } function cloudLoadSession(){   try{
 ---ENDCTX---
