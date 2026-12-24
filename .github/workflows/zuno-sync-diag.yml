@@ -1,0 +1,33 @@
+name: zuno-sync-diag
+on: push
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Diagnosticar e corrigir sync
+        run: |
+          python3 - <<'PY'
+          import re,os
+          NL=chr(10); out=[]
+          s=open('index.html',encoding='utf-8').read()
+          out.append('ocorrencias_sync='+str([m.start() for m in re.finditer('zunoSyncDemo',s)]))
+          for kw in ['function tenantBiz','function renderTenant','function tenantTheme','function activateTenant']:
+              i=s.find(kw); out.append(NL+kw+' pos='+str(i)+': '+s[i:i+900])
+          s,n=re.subn(r'function tenantTheme\((\w+)\)\{',r'function tenantTheme(\1){try{zunoSyncDemo(\1);}catch(e){}',s,count=1); out.append('tenantTheme_sync='+str(n))
+          s,n=re.subn(r'(<meta name="af-build" content=")[^"]+(")',r'\g<1>2026-12-24-06\g<2>',s); out.append('build='+str(n))
+          open('index.html','w',encoding='utf-8').write(s)
+          txt=NL.join(out)
+          open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('```'+NL+txt[:60000]+NL+'```'+NL)
+          print(txt[:2000])
+          PY
+      - name: Publicar e remover workflow
+        run: |
+          git config user.name zuno-patch
+          git config user.email zuno-patch@users.noreply.github.com
+          git add index.html
+          git rm -q .github/workflows/zuno-sync-diag.yml
+          git commit -qm "Sync das demos no tema do tenant"
+          git push
