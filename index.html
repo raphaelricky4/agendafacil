@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>Zuno — Seu negócio merece uma agenda profissional e um site só dele</title>
-<meta name="af-build" content="2026-12-24-05">
+<meta name="af-build" content="2026-12-24-06">
 <style>
 html.af-store-route #view-entry{display:none!important}
 html.af-store-route body::after{content:"Abrindo o site da loja\2026";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#eefaf4;color:#fff;font:600 1.05rem system-ui,sans-serif;padding:24px;text-align:center}
@@ -5467,7 +5467,7 @@ clinica:{accent:"#0e7490",dark:"#062a33",tag:"Clínica & Saúde",phrase:"Agende 
 oficina:{accent:"#b45309",dark:"#2a1602",tag:"Oficina Mecânica",phrase:"Agende a revisão ou o serviço do seu carro com horário garantido, sem fila na oficina.",slogan:"Seu carro cuidado, com hora marcada!",benefits:["Agendamento online 24h","Mecânicos especializados","Horário garantido","Revisão e manutenção"]},
 outro:{accent:"#6d28d9",dark:"#1e1033",tag:"Agendamento Online",phrase:"Agende seu atendimento ou serviço com horário garantido, direto pelo celular.",slogan:"Seu horário reservado em poucos toques!",benefits:["Agendamento online 24h","Atendimento personalizado","Horário garantido","Reserva segura"]}
 };
-function tenantTheme(b){
+function tenantTheme(b){try{zunoSyncDemo(b);}catch(e){}
   var base=TENANT_THEMES[b&&b.category]||TENANT_THEMES.salao;
   var accent=(b&&/^#[0-9a-fA-F]{6}$/.test(b.brandColor||""))?b.brandColor:base.accent;
   return {accent:accent,dark:base.dark,tag:base.tag,
