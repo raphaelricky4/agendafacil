@@ -1,0 +1,48 @@
+name: zuno-analise4
+on: push
+permissions:
+  contents: write
+jobs:
+  analise:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Analisar trechos chave
+        run: |
+          python3 - <<'PY'
+          import re,os
+          s=open('index.html',encoding='utf-8',errors='ignore').read()
+          clean=re.sub(r'data:[a-zA-Z0-9/._+-]+;base64,[A-Za-z0-9+/=]+','DATAURI',s)
+          NL=chr(10); out=[]
+          def seg(nome,inicio,fim=None,maxlen=8000):
+              i=clean.find(inicio); out.append(NL+'=== '+nome+' pos='+str(i)+' ===')
+              if i<0: return
+              j=clean.find(fim,i+len(inicio)) if fim else i+maxlen
+              if j<0: j=i+maxlen
+              out.append(clean[i:min(j,i+maxlen)])
+          def ctx(kw,n=3,antes=350,depois=1000):
+              out.append(NL+'=== ctx '+kw+' ===')
+              for i,m in enumerate(re.finditer(re.escape(kw),clean)):
+                  if i>=n: break
+                  out.append(clean[max(0,m.start()-antes):m.start()+depois]); out.append('---')
+          seg('CATEGORIES','var CATEGORIES','var CAT_MAP',5000)
+          seg('BUSINESS_DEFS','var BUSINESS_DEFS','var BUSINESSES',9000)
+          seg('safeImgSrc','function safeImgSrc',None,1200)
+          ctx('aparelho',5,600,900)
+          ctx('quota',5,400,700)
+          seg('bbCalendarHTML','function bbCalendarHTML',None,4500)
+          seg('slCalendarHTML','function slCalendarHTML',None,4500)
+          ctx('openDemoExample',4,200,600)
+          ctx('demoExamples',4,200,1200)
+          seg('demo-role-css','.demo-role{',None,1500)
+          txt=NL.join(out)
+          open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('```'+NL+txt[:95000]+NL+'```'+NL)
+          print(len(txt))
+          PY
+      - name: Remover workflow
+        run: |
+          git config user.name zuno-patch
+          git config user.email zuno-patch@users.noreply.github.com
+          git rm -q .github/workflows/zuno-analise4.yml
+          git commit -qm "Remover workflow de analise4"
+          git push
