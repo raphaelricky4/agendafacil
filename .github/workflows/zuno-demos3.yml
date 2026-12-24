@@ -1,0 +1,37 @@
+name: zuno-demos3
+on: push
+permissions:
+  contents: write
+jobs:
+  demos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Corrigir categoria e sync das demos
+        run: |
+          python3 - <<'PY'
+          import re,os
+          NL=chr(10); out=[]
+          s=open('index.html',encoding='utf-8').read()
+          s=s.replace('b.cat=d.cat;','b.category=d.cat;b.cat=d.cat;')
+          s,n=re.subn(r'(function renderTenant\(\)\{var b=tenantBiz\(\);)','\\1zunoSyncDemo(b);',s,count=1); out.append('renderTenant_sync='+str(n))
+          s,n=re.subn(r'(var b=tenantBiz\(\);tenantTheme\(b\);)','var b=tenantBiz();zunoSyncDemo(b);tenantTheme(b);',s,count=1); out.append('activate_sync='+str(n))
+          css='.tenant-hero h1,.tenant-welcome h1{color:#ffffff!important;text-shadow:0 2px 14px rgba(0,0,0,.6)} .tenant-hero p,.tenant-welcome p,.tenant-info{color:#eafff3!important;text-shadow:0 1px 8px rgba(0,0,0,.55)}'
+          if '.tenant-hero h1' not in s:
+              i=s.find('id="zuno-tema-claro"'); j=s.find('</style>',i)
+              s=s[:j]+NL+css+NL+s[j:]; out.append('hero_ok')
+          s,n=re.subn(r'(<meta name="af-build" content=")[^"]+(")',r'\g<1>2026-12-24-03\g<2>',s); out.append('build_bump='+str(n))
+          open('index.html','w',encoding='utf-8').write(s)
+          out.append('bytes='+str(len(s.encode())))
+          txt=NL.join(out)
+          open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('```'+NL+txt+NL+'```'+NL)
+          print(txt)
+          PY
+      - name: Publicar e remover workflow
+        run: |
+          git config user.name zuno-patch
+          git config user.email zuno-patch@users.noreply.github.com
+          git add index.html
+          git rm -q .github/workflows/zuno-demos3.yml
+          git commit -qm "Demos novas sincronizadas no tenant"
+          git push
