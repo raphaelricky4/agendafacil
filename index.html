@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>Zuno — Seu negócio merece uma agenda profissional e um site só dele</title>
-<meta name="af-build" content="2026-12-20-02">
+<meta name="af-build" content="2026-12-24-03">
 <style>
 html.af-store-route #view-entry{display:none!important}
 html.af-store-route body::after{content:"Abrindo o site da loja\2026";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#eefaf4;color:#fff;font:600 1.05rem system-ui,sans-serif;padding:24px;text-align:center}
@@ -3912,6 +3912,8 @@ input,select,textarea{background:#ffffff!important;color:#12352a!important;borde
 [class*="hero"] button,[class*="cta"],button[class*="primary"],[class*="btn-primary"]{background:linear-gradient(135deg,#0e9f6e,#0b7a8c)!important;color:#ffffff!important;border:none!important}
 
 section:has(>img) h1,section:has(>img) h2{color:#ffffff!important;text-shadow:0 2px 14px rgba(0,0,0,.55)} section:has(>img) p{color:#eafff3!important;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+
+.tenant-hero h1,.tenant-welcome h1{color:#ffffff!important;text-shadow:0 2px 14px rgba(0,0,0,.6)} .tenant-hero p,.tenant-welcome p,.tenant-info{color:#eafff3!important;text-shadow:0 1px 8px rgba(0,0,0,.55)}
 </style>
 </head>
 <body class="mode-owner">
@@ -12513,7 +12515,7 @@ function zunoSyncDemo(b){
     "personal-trainer-exemplo":{cat:"academia",name:"Impulso Personal Trainer — Demonstração",type:"Personal trainer (demonstração)",address:"Studio Impulso — Centro (endereço de demonstração)",hours:"Seg a Sáb • 06h às 21h",accent:"#0e9f6e",tagline:"Demonstração: treinos e avaliações com profissionais fictícios."}
   };
   var d=b&&demos[b.id]; if(!d)return b;
-  b.cat=d.cat;b.name=d.name;b.type=d.type;b.address=d.address;b.hours=d.hours;b.accent=d.accent;b.tagline=d.tagline;b.isDemo=true;
+  b.category=d.cat;b.cat=d.cat;b.name=d.name;b.type=d.type;b.address=d.address;b.hours=d.hours;b.accent=d.accent;b.tagline=d.tagline;b.isDemo=true;
   var c=CATEGORIES[d.cat];
   if(c){b.services=JSON.parse(JSON.stringify(c.services));b.pros=JSON.parse(JSON.stringify(c.pros));if(!b.img||String(b.img).indexOf("data:")===0)b.img=c.imgs[0];}
   if(b.id==="personal-trainer-exemplo"){
