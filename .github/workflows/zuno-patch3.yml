@@ -1,0 +1,26 @@
+name: zuno-patch3
+on:
+  push:
+    paths: ['.github/workflows/zuno-patch3.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leveza
+        run: |
+          python3 - <<'PY'
+          s=open('index.html',encoding='utf-8').read()
+          s=s.replace("var els=document.querySelectorAll('body *');for(var i=0;i<els.length;i++){var e=els[i];if(e.id=='zuno-toast'","var els=document.querySelectorAll('body *');for(var i=0;i<els.length;i++){var e=els[i];if(!e.getClientRects().length)continue;if(e.id=='zuno-toast'")
+          s=s.replace('2000-(agora-ultima)','4000-(agora-ultima)')
+          open('index.html','w',encoding='utf-8').write(s)
+          print('ok')
+          PY
+          git config user.name 'zuno-patch'
+          git config user.email 'zuno-patch@users.noreply.github.com'
+          git rm -q .github/workflows/zuno-patch3.yml
+          git add index.html
+          git commit -m 'Limita tema claro aos elementos visíveis'
+          git push
