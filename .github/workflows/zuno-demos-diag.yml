@@ -1,0 +1,47 @@
+name: zuno-demos-diag
+on: push
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Diagnosticar demos e corrigir botoes
+        run: |
+          python3 - <<'PY'
+          import re,os
+          NL=chr(10); out=[]
+          s=open('index.html',encoding='utf-8').read()
+          css='[class*="hero"] button,[class*="cta"],button[class*="primary"],[class*="btn-primary"]{background:linear-gradient(135deg,#0e9f6e,#0b7a8c)!important;color:#ffffff!important;border:none!important}'
+          if 'btn-primary"]{background:linear-gradient(135deg,#0e9f6e' not in s:
+              i=s.find('id="zuno-tema-claro"'); j=s.find('</style>',i)
+              s=s[:j]+NL+css+NL+s[j:]; out.append('botoes_ok')
+          def ctx(kw,n=4,antes=350,depois=1100):
+              out.append(NL+'=== ctx '+kw+' ===')
+              for ii,m in enumerate(re.finditer(re.escape(kw),s)):
+                  if ii>=n: break
+                  out.append(s[max(0,m.start()-antes):m.start()+depois]); out.append('---')
+          ctx('Abrir site de exemplo',3,1500,800)
+          ctx('Modelos para todos',2,500,2500)
+          ctx('demoExamples',4,300,1500)
+          ctx('estetica-exemplo',5,400,900)
+          ctx('clinica-exemplo',5,400,900)
+          ctx('oficina-exemplo',5,400,900)
+          ctx('personal-trainer-exemplo',5,400,900)
+          ctx('function makeBusiness',1,100,2500)
+          ctx('Sou Dono',4,600,900)
+          ctx('Sou Funcionário',4,600,900)
+          open('index.html','w',encoding='utf-8').write(s)
+          txt=NL.join(out)
+          open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('```'+NL+txt[:95000]+NL+'```'+NL)
+          print(txt[:1500])
+          PY
+      - name: Publicar e remover workflow
+        run: |
+          git config user.name zuno-patch
+          git config user.email zuno-patch@users.noreply.github.com
+          git add index.html
+          git rm -q .github/workflows/zuno-demos-diag.yml
+          git commit -qm "Botoes do hero no tema claro"
+          git push
