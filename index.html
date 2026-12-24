@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>Zuno — Seu negócio merece uma agenda profissional e um site só dele</title>
-<meta name="af-build" content="2026-12-24-07">
+<meta name="af-build" content="2026-12-24-08">
 <style>
 html.af-store-route #view-entry{display:none!important}
 html.af-store-route body::after{content:"Abrindo o site da loja\2026";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#eefaf4;color:#fff;font:600 1.05rem system-ui,sans-serif;padding:24px;text-align:center}
@@ -7140,7 +7140,7 @@ async function loadTenantBySlug(slug,updateRoute){
   state.tenantSlug=slug;state.tenantBizId=null;state.tenantStatus="loading";
   if(updateRoute!==false)setTenantRoute(slug);
   showTenant();
-  var local=bizBySlug(slug);
+  var local=bizBySlug(slug);if(["estetica-exemplo","clinica-exemplo","oficina-exemplo","personal-trainer-exemplo"].indexOf(slug)>=0){var lb=local||BUSINESSES.find(function(x){return x.id===slug||x.slug===slug;});if(!lb){try{var def=(typeof BUSINESS_DEFS!=="undefined"?BUSINESS_DEFS:[]).find(function(x){return x.id===slug;});if(def)lb=makeBusiness(def);}catch(e){}}if(!lb)lb={id:slug,slug:slug,category:"clinica",name:slug,services:[],pros:[]};try{zunoSyncDemo(lb);}catch(e){}activateTenant(lb,false);return;}
   if(local&&!local.cloud){activateTenant(local,false);showTenant();return local}
   if(local&&local.cloud&&ownsBiz(local)){
     activateTenant(local,false);showTenant();
