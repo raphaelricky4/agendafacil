@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>Zuno — Seu negócio merece uma agenda profissional e um site só dele</title>
-<meta name="af-build" content="2026-12-24-06">
+<meta name="af-build" content="2026-12-24-07">
 <style>
 html.af-store-route #view-entry{display:none!important}
 html.af-store-route body::after{content:"Abrindo o site da loja\2026";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#eefaf4;color:#fff;font:600 1.05rem system-ui,sans-serif;padding:24px;text-align:center}
@@ -4632,7 +4632,7 @@ section:has(>img) h1,section:has(>img) h2{color:#ffffff!important;text-shadow:0 
     <div class="benefit-strip client-only">
       <div class="bstrip"><span class="bic g"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>Agende em segundos, a qualquer hora</div>
       <div class="bstrip"><span class="bic v"><svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg></span>Confirme pelo botão de WhatsApp da loja</div>
-      <div class="bstrip"><span class="bic g"><svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></span>Lembrete programado para 1 hora antes</div>
+      <div class="bstrip"><span class="bic g"><svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></span>Confirmação para 1 hora antes</div>
       <div class="bstrip"><span class="bic v"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg></span>Sem instalar nada, direto do celular</div>
     </div>
     <div class="benefit-strip owner-only" id="recursos">
@@ -4729,7 +4729,7 @@ section:has(>img) h1,section:has(>img) h2{color:#ffffff!important;text-shadow:0 
         </div>
         <div class="benefit">
           <span class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></span>
-          <div><h4>Aviso na central e lembrete programado 1 hora antes</h4><p>Marcou um horário? O aviso cai na central do dono na hora, o cliente confirma pelo botão de WhatsApp da loja e o lembrete de 1 hora antes fica programado na fila — confirmação pelo WhatsApp. Cliente lembrado é cliente que aparece.</p></div>
+          <div><h4>Aviso na central e confirmação 1 hora antes</h4><p>Marcou um horário? O aviso cai na central do dono na hora, o cliente confirma pelo botão de WhatsApp da loja e o lembrete de 1 hora antes fica programado na fila — confirmação pelo WhatsApp. Cliente lembrado é cliente que aparece.</p></div>
         </div>
         <div class="benefit">
           <span class="ic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span>
@@ -5332,7 +5332,7 @@ function nextDays(n){
 }
 function seedDate(){
   var d=new Date();d.setHours(0,0,0,0);
-  if(d.getDay()===0)d.setDate(d.getDate()+1);
+  if((d.getDay()===0||zunoFeriado(d)))d.setDate(d.getDate()+1);
   return iso(d);
 }
 function initials(name){
@@ -5880,7 +5880,7 @@ function bbCalendarHTML(b,s){
     var closed=d.getDay()===0||zunoFeriado(d)||d<today||d>max;
     html+='<button class="bb-day'+(s.date===dIso?" selected":"")+'" type="button" '
       +(closed?"disabled":"")+' data-action="pick-day" data-arg="'+dIso+'" '
-      +'aria-label="'+esc(fmtDate(dIso))+(d.getDay()===0?" — fechado":"")+'">'+dnum+'</button>';
+      +'aria-label="'+esc(fmtDate(dIso))+((d.getDay()===0||zunoFeriado(d))?" — fechado":"")+'">'+dnum+'</button>';
   }
   return html+'</div>';
 }
@@ -6855,7 +6855,7 @@ function slCalendarHTML(s){
     var closed=d.getDay()===0||zunoFeriado(d)||d<today||d>max;
     html+='<button class="sl-day'+(s.date===dIso?" selected":"")+'" type="button" '
       +(closed?"disabled":"")+' data-action="pick-day" data-arg="'+dIso+'" '
-      +'aria-label="'+esc(fmtDate(dIso))+(d.getDay()===0?" — fechado":"")+'">'+dnum+'</button>';
+      +'aria-label="'+esc(fmtDate(dIso))+((d.getDay()===0||zunoFeriado(d))?" — fechado":"")+'">'+dnum+'</button>';
   }
   return html+'</div>';
 }
@@ -7060,7 +7060,7 @@ function slPickAtendimento(key){
   }
   renderStep();
 }
-function renderTenant(){
+function renderTenant(){try{var demoSlugs=["estetica-exemplo","clinica-exemplo","oficina-exemplo","personal-trainer-exemplo"];if(demoSlugs.indexOf(state.tenantSlug)>=0&&(state.tenantStatus==="loading"||state.tenantStatus==="notfound"||!b)){var lb=BUSINESSES.find(function(x){return x.id===state.tenantSlug||x.slug===state.tenantSlug;});if(!lb&&typeof BUSINESS_DEFS!=="undefined"){var def=BUSINESS_DEFS.find(function(x){return x.id===state.tenantSlug;});if(def){lb=makeBusiness(def);BUSINESSES.push(lb);}}if(lb){zunoSyncDemo(lb);activateTenant(lb,false);b=lb;}}}catch(e){}
   var body=$("tenant-body");if(!body)return;
   var b=tenantBiz();
   if(state.tenantStatus==="loading"||!b&&state.tenantStatus!=="notfound"){
@@ -11298,7 +11298,7 @@ function notifQueueLine(n){
   if(n.queueStatus==="cancelled")return "WhatsApp: lembrete cancelado.";
   var sched=n.scheduledFor?new Date(n.scheduledFor):null;
   if(n.kind==="reminder"&&sched&&sched>new Date())
-    return "Na fila do WhatsApp: lembrete programado para "
+    return "Na fila do WhatsApp: confirmação para "
       +fmtDate(iso(sched))+" às "+fmtClock(sched)
       +" (disparo automático em ativação).";
   return "Na fila do WhatsApp: aguardando o disparo automático (em ativação).";
@@ -12971,7 +12971,7 @@ function notifRead(id){notifOpen(id)}
 $("notif-bg").addEventListener("click",function(e){if(e.target===this)closeNotifs()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeNotifs()});
 
-/* lembrete programado 1 hora antes (central; disparo automatico em ativacao) */
+/* confirmação 1 hora antes (central; disparo automatico em ativacao) */
 function scheduleReminder(bk){
   if(reminderTimers[bk.id]){clearTimeout(reminderTimers[bk.id]);delete reminderTimers[bk.id]}
   if(bk.status==="Cancelado"){bk.reminderStatus="cancelado";return}
@@ -13316,7 +13316,7 @@ function renderStep(){
     html='<h2>Qual dia fica melhor?</h2><p class="hint">'+chip().replace(/<\/?div[^>]*>/g,"")+'</p>'
       +'<div class="day-grid">'
       +nextDays(7).map(function(d){
-        var dIso=iso(d),closed=d.getDay()===0,today=dIso===iso(new Date());
+        var dIso=iso(d),closed=(d.getDay()===0||zunoFeriado(d)),today=dIso===iso(new Date());
         return '<button class="day'+(s.date===dIso?" selected":"")+'" type="button" '+(closed?"disabled":"")
           +' data-action="pick-day" data-arg="'+dIso+'">'
           +'<div class="dow">'+(today?"Hoje":DOW[d.getDay()])+'</div>'
@@ -13350,7 +13350,7 @@ function renderStep(){
       +'<div class="legend"><span>Horários riscados já estão ocupados</span>'+(b.category==="academia"?"<span>Sem pausa para almoço</span>":"<span>Almoço: 12:00 às 13:00</span>")+'</div>';
   }
   if(state.step===4){
-    html='<h2>Quase lá! Seus dados</h2><p class="hint">Usamos seu WhatsApp para a confirmação pelo botão da loja e para o lembrete programado.</p>'
+    html='<h2>Quase lá! Seus dados</h2><p class="hint">Usamos seu WhatsApp para a confirmação pelo botão da loja e para o confirmação.</p>'
       +chip()
       +'<form id="dados-form" novalidate>'
       +'<div class="field"><label class="flabel" for="f-nome">Seu nome</label>'
@@ -13595,7 +13595,7 @@ function reminderNote(bk){
       +' O disparo automático pelo WhatsApp está em ativação.</span></div>';
   var at=reminderDateTime(bk);
   return '<div class="reminder-note">'+icon
-    +'<span><b>Lembrete programado para 1 hora antes:</b> '
+    +'<span><b>Confirmação para 1 hora antes:</b> '
     +esc(fmtDate(iso(at)))+' às '+fmtClock(at)
     +(state.mode==="owner"
       ?'. Fica na fila do WhatsApp; o disparo automático está em ativação.'
@@ -17513,7 +17513,7 @@ function barberModuleConfig(b,d){
     +'</div><div class="row-actions" style="margin-top:17px"><button class="sbtn small" type="button" data-action="barber-form-open" data-arg="settings">Editar configurações</button>'
     +'<button class="sbtn ghost small" type="button" data-action="open-business" data-arg="'+b.id+'">Ver página pública</button></div></section>'
     +'<section class="salon-card"><h3>Plano Zuno</h3>'
-    +'<p class="sub">'+money(AUTH.planPrice)+'/mês após 5 dias grátis — tudo liberado, sem limites: agendamento online, fila, cadeiras, comissões, caixa e central de avisos com lembrete programado 1 hora antes (disparo automático em ativação).</p>'
+    +'<p class="sub">'+money(AUTH.planPrice)+'/mês após 5 dias grátis — tudo liberado, sem limites: agendamento online, fila, cadeiras, comissões, caixa e central de avisos com confirmação 1 hora antes (disparo automático em ativação).</p>'
     +'<div class="row-actions" style="margin-top:17px"><button class="sbtn ghost small" type="button" data-action="open-signup">Cadastrar outro negócio</button>'
     +'<button class="sbtn ghost small" type="button" data-action="mode-client">← Site da minha loja</button>'+(bizIsExample(b)?'<button class="sbtn danger small" type="button" data-action="crud-restore">Restaurar dados de demonstração</button>':"")+'</div>'
     +(bizIsExample(b)?'<p class="sub" style="margin-top:14px">Demonstração interativa: os dados ficam salvos nesta sessão do navegador enquanto você testa.</p>':'<p class="sub" style="margin-top:14px">Sua conta, sua loja, os agendamentos dos clientes e as fotos ficam salvos na nuvem, com login e isolamento entre estabelecimentos. Os módulos internos do painel (clientes, caixa, estoque e afins) ficam salvos neste aparelho por enquanto — use sempre o mesmo aparelho/navegador para não perder esses registros. A confirmação é pelo botão de WhatsApp da loja e o disparo automático está em ativação.</p>')+'</section>';
@@ -19235,7 +19235,7 @@ function petModuleVacinas(b,d){
   }
   return '<div class="salon-kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
     +'<div class="salon-kpi"><small>Vacinas vencidas</small><div class="kval" style="color:#be123c">'+overdue.length+'</div><span class="kdelta warn">avisar os tutores</span></div>'
-    +'<div class="salon-kpi"><small>Vencem em 30 dias</small><div class="kval" style="color:#d97706">'+soon.length+'</div><span class="kdelta warn">lembrete programado</span></div>'
+    +'<div class="salon-kpi"><small>Vencem em 30 dias</small><div class="kval" style="color:#d97706">'+soon.length+'</div><span class="kdelta warn">confirmação</span></div>'
     +'<div class="salon-kpi"><small>Em dia</small><div class="kval" style="color:#15803d">'+ok.length+'</div><span class="kdelta">registros informados</span></div></div>'
     +petToolbar("Buscar pet ou vacina…","Registrar vacina","vaccine")
     +section("⚠ Vencidas",overdue)+section("Vencem em breve",soon)+section("Em dia",ok)
@@ -21197,7 +21197,7 @@ function nailsModuleConfig(b,d){
     +'</div><div class="row-actions" style="margin-top:17px"><button class="sbtn small" type="button" data-action="nails-form-open" data-arg="settings">Editar configurações</button>'
     +'<button class="sbtn ghost small" type="button" data-action="open-business" data-arg="'+b.id+'">Ver página pública</button></div></section>'
     +'<section class="salon-card"><h3>Plano Zuno</h3>'
-    +'<p class="sub">'+money(AUTH.planPrice)+'/mês após 5 dias grátis — tudo liberado, sem limites: agendamento online, mesas e estações, fila, pacotes, comissões, caixa e central de avisos com lembrete programado 1 hora antes (disparo automático em ativação).</p>'
+    +'<p class="sub">'+money(AUTH.planPrice)+'/mês após 5 dias grátis — tudo liberado, sem limites: agendamento online, mesas e estações, fila, pacotes, comissões, caixa e central de avisos com confirmação 1 hora antes (disparo automático em ativação).</p>'
     +'<div class="row-actions" style="margin-top:17px"><button class="sbtn ghost small" type="button" data-action="open-signup">Cadastrar outro negócio</button>'
     +'<button class="sbtn ghost small" type="button" data-action="mode-client">← Site da minha loja</button>'+(bizIsExample(b)?'<button class="sbtn danger small" type="button" data-action="crud-restore">Restaurar dados de demonstração</button>':"")+'</div>'
     +(bizIsExample(b)?'<p class="sub" style="margin-top:14px">Demonstração interativa: os dados ficam salvos nesta sessão do navegador enquanto você testa.</p>':'<p class="sub" style="margin-top:14px">Sua conta, sua loja, os agendamentos dos clientes e as fotos ficam salvos na nuvem, com login e isolamento entre estabelecimentos. Os módulos internos do painel (clientes, caixa, estoque e afins) ficam salvos neste aparelho por enquanto — use sempre o mesmo aparelho/navegador para não perder esses registros. A confirmação é pelo botão de WhatsApp da loja e o disparo automático está em ativação.</p>')+'</section>';
@@ -22668,7 +22668,7 @@ function olharModuleConfig(b,d){
     +'</div><div class="row-actions" style="margin-top:17px"><button class="sbtn small" type="button" data-action="olhar-form-open" data-arg="settings">Editar configurações</button>'
     +'<button class="sbtn ghost small" type="button" data-action="open-business" data-arg="'+b.id+'">Ver página pública</button></div></section>'
     +'<section class="salon-card"><h3>Plano Zuno</h3>'
-    +'<p class="sub">'+money(AUTH.planPrice)+'/mês após 5 dias grátis — tudo liberado, sem limites: agendamento online, macas e estações, fila, pacotes, comissões, caixa e central de avisos com lembrete programado 1 hora antes (disparo automático em ativação).</p>'
+    +'<p class="sub">'+money(AUTH.planPrice)+'/mês após 5 dias grátis — tudo liberado, sem limites: agendamento online, macas e estações, fila, pacotes, comissões, caixa e central de avisos com confirmação 1 hora antes (disparo automático em ativação).</p>'
     +'<div class="row-actions" style="margin-top:17px"><button class="sbtn ghost small" type="button" data-action="open-signup">Cadastrar outro negócio</button>'
     +'<button class="sbtn ghost small" type="button" data-action="mode-client">← Site da minha loja</button>'+(bizIsExample(b)?'<button class="sbtn danger small" type="button" data-action="crud-restore">Restaurar dados de demonstração</button>':"")+'</div>'
     +(bizIsExample(b)?'<p class="sub" style="margin-top:14px">Demonstração interativa: os dados ficam salvos nesta sessão do navegador enquanto você testa.</p>':'<p class="sub" style="margin-top:14px">Sua conta, sua loja, os agendamentos dos clientes e as fotos ficam salvos na nuvem, com login e isolamento entre estabelecimentos. Os módulos internos do painel (clientes, caixa, estoque e afins) ficam salvos neste aparelho por enquanto — use sempre o mesmo aparelho/navegador para não perder esses registros. A confirmação é pelo botão de WhatsApp da loja e o disparo automático está em ativação.</p>')+'</section>';
@@ -23895,7 +23895,7 @@ function renderStudent(){
   }
   if(tab==="treinos")content=stuTabTreinos(b,d,st,sheet);
   if(tab==="aulas"){
-    content='<div class="stu-card"><h2>Aulas e reservas</h2><p class="sub">Reserve ou cancele direto aqui. Lembrete programado para 1 hora antes da aula (disparo automático em ativação).</p>'
+    content='<div class="stu-card"><h2>Aulas e reservas</h2><p class="sub">Reserve ou cancele direto aqui. Confirmação para 1 hora antes da aula (disparo automático em ativação).</p>'
       +stuNextClasses(d,st.id).map(function(x){
         var full=x.vagas<=0&&!x.mine;
         return '<div class="stu-row"><div class="grow"><b>'+esc(x.cls.name)+'</b>'
