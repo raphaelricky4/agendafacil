@@ -1,0 +1,28 @@
+name: zuno-patch7
+on:
+  push:
+    paths: ['.github/workflows/zuno-patch7.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ponte sem referrer
+        run: |
+          python3 - <<'PY'
+          import re
+          s=open('index.html',encoding='utf-8').read()
+          a=s.count("startsWith('/zuno/')")
+          s=re.sub(r"(startsWith\('/zuno/'\)\?[^:]{0,40}:)null",r'\1location.origin',s)
+          s=re.sub(r"(function ponteOrigem\(\)\{.{0,400}?catch\([^)]*\)\{return )null",r'\1location.origin',s,flags=re.S)
+          print('ocorrencias zuno',a)
+          open('index.html','w',encoding='utf-8').write(s)
+          PY
+          git config user.name 'zuno-patch'
+          git config user.email 'zuno-patch@users.noreply.github.com'
+          git rm -q .github/workflows/zuno-patch7.yml
+          git add index.html
+          git commit -m 'Ponte de cadastro aceita mesma origem sem referrer'
+          git push
