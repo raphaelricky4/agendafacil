@@ -3910,6 +3910,8 @@ input,select,textarea{background:#ffffff!important;color:#12352a!important;borde
 [class*="modal"],[class*="sheet"],[class*="panel"]{background:#ffffff!important;color:#12352a!important}
 
 [class*="hero"] button,[class*="cta"],button[class*="primary"],[class*="btn-primary"]{background:linear-gradient(135deg,#0e9f6e,#0b7a8c)!important;color:#ffffff!important;border:none!important}
+
+section:has(>img) h1,section:has(>img) h2{color:#ffffff!important;text-shadow:0 2px 14px rgba(0,0,0,.55)} section:has(>img) p{color:#eafff3!important;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 </style>
 </head>
 <body class="mode-owner">
@@ -12502,7 +12504,26 @@ state.ownerDate=seedDate();
    ativação e o wa.me é o caminho direto de hoje. Na demonstração,
    os avisos aparecem na tela e na central, rotulados. */
 var notifSeq=0, pushQueue=[], pushBusy=false, reminderTimers={};
-function bizPrep(b){return (b.category==="barbearia"||b.category==="unhas")?"na":"no"}
+
+function zunoSyncDemo(b){
+  var demos={
+    "estetica-exemplo":{cat:"estetica",name:"Pele & Brilho Estética — Demonstração",type:"Estética facial e corporal (demonstração)",address:"Rua das Flores, 120 — Centro (endereço de demonstração)",hours:"Seg a Sáb • 09h às 19h",accent:"#0e9f6e",tagline:"Demonstração: profissionais e preços fictícios, editáveis no painel do dono."},
+    "clinica-exemplo":{cat:"clinica",name:"Clínica Vida Leve — Demonstração",type:"Clínica de consultas e exames (demonstração)",address:"Av. Central, 850 — Centro (endereço de demonstração)",hours:"Seg a Sex • 08h às 18h",accent:"#0b7a8c",tagline:"Demonstração de agenda de consultas e exames. Não inclui prontuário completo."},
+    "oficina-exemplo":{cat:"oficina",name:"Oficina Motor Certo — Demonstração",type:"Oficina mecânica (demonstração)",address:"Rod. Industrial, 45 — Distrito (endereço de demonstração)",hours:"Seg a Sex • 08h às 18h • Sáb 08h às 12h",accent:"#b45309",tagline:"Demonstração de agenda e gestão básica da oficina."},
+    "personal-trainer-exemplo":{cat:"academia",name:"Impulso Personal Trainer — Demonstração",type:"Personal trainer (demonstração)",address:"Studio Impulso — Centro (endereço de demonstração)",hours:"Seg a Sáb • 06h às 21h",accent:"#0e9f6e",tagline:"Demonstração: treinos e avaliações com profissionais fictícios."}
+  };
+  var d=b&&demos[b.id]; if(!d)return b;
+  b.cat=d.cat;b.name=d.name;b.type=d.type;b.address=d.address;b.hours=d.hours;b.accent=d.accent;b.tagline=d.tagline;b.isDemo=true;
+  var c=CATEGORIES[d.cat];
+  if(c){b.services=JSON.parse(JSON.stringify(c.services));b.pros=JSON.parse(JSON.stringify(c.pros));if(!b.img||String(b.img).indexOf("data:")===0)b.img=c.imgs[0];}
+  if(b.id==="personal-trainer-exemplo"){
+    b.services=[{name:"Avaliação física",price:89,dur:45,desc:"Avaliação inicial e metas do treino.",icon:"📏"},{name:"Treino personalizado",price:120,dur:60,desc:"Sessão individual com personal trainer.",icon:"🏋️"},{name:"Treino em dupla",price:180,dur:60,desc:"Sessão para duas pessoas.",icon:"👥"},{name:"Consultoria online",price:99,dur:40,desc:"Acompanhamento online do plano de treino.",icon:"💻"}];
+    b.pros=[{name:"Lucas Almeida",role:"Personal trainer",rating:"—",img:0},{name:"Fernanda Costa",role:"Personal trainer",rating:"—",img:1},{name:"Thiago Rocha",role:"Preparador físico",rating:"—",img:2}];
+  }
+  return b;
+}
+
+function bizPrep(b){zunoSyncDemo(b);return (b.category==="barbearia"||b.category==="unhas")?"na":"no"}
 function bookingDateTime(bk){
   var d=parseISO(bk.date),parts=bk.time.split(":");
   d.setHours(+parts[0],+parts[1],0,0);return d;
