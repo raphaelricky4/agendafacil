@@ -1,0 +1,40 @@
+name: zuno-repro
+on: push
+permissions:
+  contents: write
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reproduzir clinica e oficina
+        run: |
+          npm install -s jsdom >/dev/null 2>&1
+          cat > repro.js <<'JS'
+          const fs=require('fs');
+          const {JSDOM,VirtualConsole}=require('jsdom');
+          const html=fs.readFileSync('index.html','utf8');
+          async function teste(slug){
+            const vc=new VirtualConsole(); const erros=[];
+            vc.on('jsdomError',e=>erros.push('jsdomError: '+(e.detail&&e.detail.stack||e.message)));
+            vc.on('error',m=>erros.push('console: '+m));
+            const dom=new JSDOM(html,{url:'https://raphaelricky4.github.io/agendafacil/?loja='+slug,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc});
+            await new Promise(r=>setTimeout(r,6000));
+            const d=dom.window.document;
+            console.log('=== '+slug+' titulo='+d.title);
+            console.log((d.body?d.body.innerText||d.body.textContent:'').replace(/\s+/g,' ').slice(0,600));
+            console.log('erros: '+erros.join(' | ').slice(0,3000));
+            dom.window.close();
+          }
+          (async()=>{await teste('clinica-exemplo');await teste('oficina-exemplo');await teste('personal-trainer-exemplo');})();
+          JS
+          node repro.js > repro.txt 2>&1 || true
+          cat repro.txt
+          { echo '```'; cat repro.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Remover workflow
+        run: |
+          git config user.name zuno-patch
+          git config user.email zuno-patch@users.noreply.github.com
+          git rm -q .github/workflows/zuno-repro.yml
+          git commit -qm "Remover workflow de reproducao"
+          git push
