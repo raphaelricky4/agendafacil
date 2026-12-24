@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
 <title>Zuno — Seu negócio merece uma agenda profissional e um site só dele</title>
-<meta name="af-build" content="2026-12-24-08">
+<meta name="af-build" content="2026-12-24-09">
 <style>
 html.af-store-route #view-entry{display:none!important}
 html.af-store-route body::after{content:"Abrindo o site da loja\2026";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#eefaf4;color:#fff;font:600 1.05rem system-ui,sans-serif;padding:24px;text-align:center}
@@ -3916,6 +3916,12 @@ section:has(>img) h1,section:has(>img) h2{color:#ffffff!important;text-shadow:0 
 .tenant-hero h1,.tenant-welcome h1{color:#ffffff!important;text-shadow:0 2px 14px rgba(0,0,0,.6)} .tenant-hero p,.tenant-welcome p,.tenant-info{color:#eafff3!important;text-shadow:0 1px 8px rgba(0,0,0,.55)}
 
 .tenant-hero article p,.tenant-hero article h3{color:#12352a!important;text-shadow:none!important} .tenant-hero article p{color:#2f4f45!important}
+
+.tenant-hero{background:transparent!important}
+button h3{color:inherit!important}
+.day-cell{color:#12352a!important}
+.day-cell.selected,.day-cell[aria-pressed="true"]{color:#ffffff!important}
+[class*="summary"] strong,[class*="resumo"] strong{color:#12352a!important}
 </style>
 </head>
 <body class="mode-owner">
@@ -5346,7 +5352,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){
    https, data:image ou arquivo local de assets/. Validações fortes
    nos formulários reais, com mensagens claras em pt-BR. */
 var TERMS_VERSION="2026-12-17";
-function safeImgUrl(u,fallback){if(typeof u==="string"){u=u.trim();if(/^img\/[a-zA-Z0-9._-]+$/.test(u))return u;if(/^assets\/[a-zA-Z0-9._\/-]+$/.test(u))return u;if(/^https:\/\//i.test(u))return u;if(/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(u))return u;if(/^blob:/i.test(u))return u;}return fallback||IMG_PLACEHOLDER;}
+function safeImgUrl(u,fallback){if(typeof u==="string"){u=u.trim();if(/^img\/[a-zA-Z0-9._-]+$/.test(u))return u;if(/^assets\/[a-zA-Z0-9._\/-]+$/.test(u))return u;if(/^https:\/\//i.test(u))return u;if(/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(u))return u;if(/^blob:/i.test(u))return u;}return fallback||"img/016cb2d06e16.webp";}
 function safeImgSrc(u){return esc(safeImgUrl(u))}
 function validEmail(e){
   e=String(e||"").trim().toLowerCase();
